@@ -1,0 +1,26 @@
+# QNX Buildfile Studio — sample: minimal boot (x86_64, QEMU)
+# Grammar follows the mkifs reference (QNX SDP 8.0):
+#   [attributes] file_specification, one bracket group per line,
+#   "#" comments need a space before them, no "\" line continuation.
+# NOTE: the commands inside the init script block follow the canonical
+# QNX sample buildfile form; re-check them against the QNX docs during
+# setup on 4 Dec. The buildfile *structure* is verified.
+[virtual=x86_64,multiboot] boot = {
+    startup-x86 -D 8250
+    procnto-smp-instr
+}
+
+[+script] init = {
+    display_msg "QNX Buildfile Studio — minimal boot"
+    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
+    devc-con -n4
+    waitfor /dev/con1
+    reopen /dev/con1
+    display_msg "Boot complete."
+}
+
+libc.so.1
+libm.so.2
+devc-con
+sh
+ls

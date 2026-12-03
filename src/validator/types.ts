@@ -1,0 +1,24 @@
+export type DiagnosticSeverity = 'error' | 'warning';
+
+export interface Diagnostic {
+  /** Stable rule id, e.g. "R01". */
+  ruleId: string;
+  severity: DiagnosticSeverity;
+  /** 1-based line number in the source buildfile. */
+  line: number;
+  /** One-line summary of the problem. */
+  message: string;
+  /** Why it is a problem (what mkifs does / what breaks). */
+  why: string;
+  /** How to fix it. */
+  fix: string;
+}
+
+export interface ValidateOptions {
+  /** Optional host-filesystem check. When provided, rule R07 reports files
+   *  the resolver cannot find; when omitted, R07 is skipped — a browser
+   *  has no host filesystem to check against. The resolver receives the
+   *  host path as written (for a plain `path` spec that is the same string;
+   *  for `target=host` it is the host side). */
+  fileExists?: (hostPath: string) => boolean;
+}

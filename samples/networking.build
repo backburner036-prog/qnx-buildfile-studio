@@ -1,0 +1,32 @@
+# QNX Buildfile Studio — sample: boot + networking (x86_64, QEMU)
+# Same grammar notes as minimal.build. The io-pkt stack is started in
+# the init script before the console is reopened.
+# NOTE: driver/interface names follow the canonical QNX sample form;
+# re-check them against the QNX docs during setup on 4 Dec.
+[virtual=x86_64,multiboot] boot = {
+    startup-x86 -D 8250
+    procnto-smp-instr
+}
+
+[+script] init = {
+    display_msg "QNX Buildfile Studio — boot + networking"
+    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
+    io-pkt-v6-hc -d e1000
+    waitfor /dev/socket
+    ifconfig wm0 10.0.2.15 up
+    dhcp.client -i wm0
+    devc-con -n4
+    waitfor /dev/con1
+    reopen /dev/con1
+    display_msg "Network up."
+}
+
+libc.so.1
+libm.so.2
+libsocket.so.3
+devc-con
+io-pkt-v6-hc
+ifconfig
+dhcp.client
+sh
+ls

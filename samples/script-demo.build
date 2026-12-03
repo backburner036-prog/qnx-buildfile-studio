@@ -1,0 +1,34 @@
+# QNX Buildfile Studio — sample: script demo (x86_64, QEMU)
+# Shows the two script-related forms in one file:
+#   1. an inline init script: [+script] init = { ... }
+#   2. an inline file: its contents live in the buildfile itself,
+#      written as target_path = { contents }.
+# NOTE: the commands inside the script blocks follow the canonical
+# QNX sample buildfile form; re-check them against the QNX docs
+# during setup on 4 Dec.
+[virtual=x86_64,multiboot] boot = {
+    startup-x86 -D 8250
+    procnto-smp-instr
+}
+
+[+script] init = {
+    display_msg "QNX Buildfile Studio — script demo"
+    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
+    devc-con -n4
+    waitfor /dev/con1
+    reopen /dev/con1
+    sh /proc/boot/hello.sh
+    display_msg "Done."
+}
+
+# A shell script stored inline in the image.
+hello.sh = {
+    echo "Hello from inside the QNX image."
+    echo "Buildfile Studio was here."
+}
+
+libc.so.1
+libm.so.2
+devc-con
+sh
+ls
