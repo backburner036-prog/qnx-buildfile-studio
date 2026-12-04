@@ -1,30 +1,81 @@
 import type { BuildfileDocument } from '../parser';
+import { buildImageTree } from './visualizerData';
+import type { ImageEntry } from './visualizerData';
 
 interface VisualizerProps {
   doc: BuildfileDocument;
 }
 
-/** Skeleton visualizer: lists the files the buildfile puts in the image.
- *  Size estimates and the tree view land 8–9 Des. */
+function EntryRow({ entry }: { entry: ImageEntry }) {
+  const details: string[] = [];
+  if (entry.kind === 'mapped' && entry.hostPath) {
+    details.push(`← ${entry.hostPath}`);
+  }
+  if (entry.kind === 'inline') details.push('inline');
+  if (entry.isScript) details.push('+script');
+  if (entry.perms) details.push(`perms=${entry.perms}`);
+  if (entry.uid) details.push(`uid=${entry.uid}`);
+  if (entry.gid) details.push(`gid=${entry.gid}`);
+  return (
+    <li>
+      {entry.targetPath}
+      {details.length > 0 ? ` (${details.join(', ')})` : ''}
+    </li>
+  );
+}
+
+function GroupSection({
+  title,
+  entries,
+}: {
+  title: string;
+  entries: ImageEntry[];
+}) {
+  if (entries.length === 0) return null;
+  return (
+    <div>
+      <h3>
+        {title} ({entries.length})
+      </h3>
+      <ul>
+        {entries.map((entry) => (
+          <EntryRow
+            key={`${entry.line}-${entry.targetPath}`}
+            entry={entry}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Image contents: bootstrap files first, then the rest of the image.
+ *  Host file sizes are not available in the browser, so no size estimate
+ *  is shown — only file counts and a per-group breakdown. Real size
+ *  estimation needs host files (track T5). */
 export function Visualizer({ doc }: VisualizerProps) {
-  const files = doc.lines
-    .filter((line) => line.fileSpec !== null)
-    .map((line) => line.fileSpec!);
-  if (files.length === 0) {
+  const { bootstrap, rest, summary } = buildImageTree(doc);
+  if (summary.total === 0) {
     return <p>No files in this buildfile yet.</p>;
   }
   return (
     <section>
-      <h2>Image contents (preview)</h2>
-      <ul>
-        {files.map((spec) => (
-          <li key={`${spec.kind}-${spec.targetPath}`}>
-            {spec.targetPath}
-            {spec.kind === 'mapped' ? ` ← ${spec.hostPath}` : ''}
-            {spec.kind === 'inline' ? ' (inline)' : ''}
-          </li>
-        ))}
-      </ul>
+      <h2>Image contents</h2>
+      <p>
+        {summary.total} file(s): {summary.bootstrapCount} bootstrap,{' '}
+        {summary.restCount} rest — {summary.inlineCount} inline,{' '}
+        {summary.mappedCount} mapped, {summary.pathCount} plain path(s)
+        {summary.scriptCount > 0
+          ? `, ${summary.scriptCount} script(s)`
+          : ''}
+        .
+      </p>
+      <p>
+        Estimasi ukuran butuh file host (lihat T5) — ukuran file host tidak
+        tersedia di browser, jadi angka ukuran tidak ditampilkan.
+      </p>
+      <GroupSection title="Bootstrap" entries={bootstrap} />
+      <GroupSection title="Rest of the image" entries={rest} />
     </section>
   );
 }

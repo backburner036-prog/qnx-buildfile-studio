@@ -1,0 +1,34 @@
+# QNX Buildfile Studio — sample: boot + driver example (x86_64, QEMU)
+# Shows a network driver in the image: the io-pkt stack is started in
+# the init script with `-d e1000`, which loads devnp-e1000.so.
+# Grammar follows the mkifs reference (QNX SDP 8.0):
+#   [attributes] file_specification, one bracket group per line,
+#   "#" comments need a space before them, no "\" line continuation.
+# NOTE: driver/interface names follow the canonical QNX sample form;
+# re-check them against the QNX docs during setup on 4 Dec.
+[virtual=x86_64,multiboot] boot = {
+    startup-x86 -D 8250
+    procnto-smp-instr
+}
+
+[+script] init = {
+    display_msg "QNX Buildfile Studio — driver example"
+    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
+    io-pkt-v6-hc -d e1000
+    waitfor /dev/socket
+    ifconfig wm0 10.0.2.15 up
+    devc-con -n4
+    waitfor /dev/con1
+    reopen /dev/con1
+    display_msg "Driver up."
+}
+
+libc.so.1
+libm.so.2
+libsocket.so.3
+devc-con
+[perms=0755] devnp-e1000.so
+io-pkt-v6-hc
+ifconfig
+sh
+ls
