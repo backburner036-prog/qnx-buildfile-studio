@@ -95,15 +95,26 @@ export function parseBuildfile(source: string): BuildfileDocument {
   let blockLines: string[] = [];
   let blockStart = 1;
 
-  const flushBlock = (endLine: number): void => {
+  /** Flush the accumulated `{ ... }` block as one logical line.
+   *
+   *  `terminated` is true when the block was closed by a `}` line, false
+   *  at EOF (unterminated — kept as one line so the validator can report
+   *  it instead of the parser crashing).
+   *
+   *  Inline contents run from just after `{` on the opening line's code
+   *  (a trailing comment there stays a comment, it does not leak into the
+   *  contents) through the lines before the closing `}` line — or to EOF
+   *  for unterminated blocks, so their contents are not silently lost.
+   *  The recorded comment is the closing line's when it has one, else
+   *  the opening line's. */
+  const flushBlock = (terminated: boolean): void => {
     const joined = blockLines.join('\n');
     const first = tokenizeLine(blockLines[0], false);
-    const firstBrace = joined.indexOf('{');
-    const lastBrace = joined.lastIndexOf('}');
-    const inlineContents =
-      firstBrace >= 0 && lastBrace > firstBrace
-        ? joined.slice(firstBrace + 1, lastBrace)
-        : '';
+    const last = tokenizeLine(blockLines[blockLines.length - 1], false);
+    const firstBrace = first.code.indexOf('{');
+    const head = firstBrace >= 0 ? first.code.slice(firstBrace + 1) : '';
+    const bodyLines = terminated ? blockLines.slice(1, -1) : blockLines.slice(1);
+    const inlineContents = [head, ...bodyLines].join('\n');
     const attributeGroups = first.groups.map((group) =>
       group
         .trim()
@@ -116,11 +127,10 @@ export function parseBuildfile(source: string): BuildfileDocument {
       raw: joined,
       attributeGroups,
       fileSpec: parseFileSpec(first.fileSpecRaw, inlineContents),
-      comment: first.comment,
-      commentNeedsSpace: first.commentNeedsSpace,
+      comment: last.comment ?? first.comment,
+      commentNeedsSpace: first.commentNeedsSpace || last.commentNeedsSpace,
       inInlineBlock: true,
     });
-    void endLine;
     blockLines = [];
     inBlock = false;
   };
@@ -131,7 +141,7 @@ export function parseBuildfile(source: string): BuildfileDocument {
     if (inBlock) {
       blockLines.push(physical);
       const tok = tokenizeLine(physical, false);
-      if (tok.code.trim() === '}') flushBlock(lineNo);
+      if (tok.code.trim() === '}') flushBlock(true);
       return;
     }
 
@@ -143,6 +153,36 @@ export function parseBuildfile(source: string): BuildfileDocument {
       inBlock = true;
       blockStart = lineNo;
       blockLines = [physical];
+      return;
+    }
+
+    // Single-line inline block: `target = { contents }` opens and closes
+    // on the same line (balanced braces, `=` before the `{`).
+    const spec = tok.fileSpecRaw;
+    const braceOpen = spec.indexOf('{');
+    const braceClose =
+      braceOpen >= 0 ? spec.indexOf('}', braceOpen + 1) : -1;
+    const eq = braceOpen >= 0 ? spec.indexOf('=') : -1;
+    if (braceOpen >= 0 && braceClose > braceOpen && eq >= 0 && eq < braceOpen) {
+      const attributeGroups = tok.groups.map((group) =>
+        group
+          .trim()
+          .split(/\s+/)
+          .filter((token) => token !== '')
+          .map(parseAttributeToken),
+      );
+      lines.push({
+        line: lineNo,
+        raw: physical,
+        attributeGroups,
+        fileSpec: parseFileSpec(
+          spec.slice(0, braceOpen),
+          spec.slice(braceOpen + 1, braceClose),
+        ),
+        comment: tok.comment,
+        commentNeedsSpace: tok.commentNeedsSpace,
+        inInlineBlock: false,
+      });
       return;
     }
 
@@ -166,7 +206,7 @@ export function parseBuildfile(source: string): BuildfileDocument {
 
   // Unterminated block at EOF — keep it as one logical line anyway so the
   // validator can report it instead of the parser crashing.
-  if (inBlock) flushBlock(physicalLines.length);
+  if (inBlock) flushBlock(false);
 
   return { source, lines };
 }

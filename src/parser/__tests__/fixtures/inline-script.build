@@ -1,0 +1,18 @@
+# Fixture T1-A: inline script block + komentar + ${VAR}.
+# ${VAR} di dalam blok tidak boleh menutup blok; hanya baris yang
+# persis `}` (boleh diikuti komentar) yang menutupnya.
+[+script] init = {
+    echo "home is ${HOME}"
+    display_msg "user ${USER} on ${HOSTNAME}"
+    if [ -n "${DEBUG}" ]; then
+        echo "debug on"
+    fi
+} # akhir blok init
+
+# File inline tanpa atribut.
+hello.sh = {
+    echo "Hello ${NAME:-world}"
+    echo "path ${PATH}"
+}
+
+libc.so.1

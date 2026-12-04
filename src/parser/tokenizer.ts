@@ -59,6 +59,8 @@ export function tokenizeLine(raw: string, inInlineBlock: boolean): TokenizedLine
     code,
     comment,
     commentNeedsSpace,
-    fileSpecRaw: rest,
+    // Trailing whitespace before a `#` (or end of line) is not part of
+    // the file spec: `sh # x` must tokenize to `sh`, not `sh `.
+    fileSpecRaw: rest.trim(),
   };
 }

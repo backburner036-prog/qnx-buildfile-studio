@@ -1,0 +1,14 @@
+# Fixture T1-A: atribut kompleks + grup ganda.
+# Parser harus merekam semua grup apa adanya (validator yang menilai
+# apakah grup ganda itu sah); di sini yang diuji struktur AST-nya.
+[uid=0 gid=0]
+
+[uid=5 gid=5 perms=0755 type=link] libc.so.1 = /lib/x86_64/libc.so.1
+[+script -compress] [+optional] init = {
+    echo "booting ${IMAGE}"
+}
+[virtual=x86_64,multiboot] boot = {
+    startup-x86
+}
+devc-con#tanpa spasi sebelum pagar
+sh # dengan spasi
