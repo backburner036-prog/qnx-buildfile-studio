@@ -43,8 +43,8 @@ function findMkifs() {
 function printEnvironment(mkifsPath) {
   console.log(`mkifs: ${mkifsPath}`);
   console.log(`QNX_TARGET: ${process.env.QNX_TARGET ?? '(not set)'}`);
-  console.log(`PROCESSOR: ${process.env.PROCESSOR ?? '(not set, defaults to host CPU)'}`);
-  console.log(`MKIFS_PATH: ${process.env.MKIFS_PATH ?? '(not set — mkifs uses the default search order)'}`);
+  console.log(`PROCESSOR: ${process.env.PROCESSOR ?? '(not set)'}`);
+  console.log(`MKIFS_PATH: ${process.env.MKIFS_PATH ?? '(not set)'}`);
   if (!process.env.QNX_TARGET) {
     console.log(
       'Note: QNX_TARGET is usually set by sourcing qnxsdp-env.sh in the SDP install dir.',
@@ -66,15 +66,13 @@ function main() {
     process.exit(args.length === 0 ? 1 : 0);
   }
 
-  const mkifsPath = findMkifs();
-  if (mkifsPath === null) {
-    console.error(SDP_SETUP_HINT);
-    process.exit(2);
-  }
-
-  printEnvironment(mkifsPath);
-
   if (args.includes('--check')) {
+    const mkifsPath = findMkifs();
+    if (mkifsPath === null) {
+      console.error(SDP_SETUP_HINT);
+      process.exit(2);
+    }
+    printEnvironment(mkifsPath);
     console.log('Environment OK: mkifs is available.');
     process.exit(0);
   }
@@ -84,6 +82,14 @@ function main() {
     console.error(`Buildfile not found: ${buildfile}`);
     process.exit(1);
   }
+
+  const mkifsPath = findMkifs();
+  if (mkifsPath === null) {
+    console.error(SDP_SETUP_HINT);
+    process.exit(2);
+  }
+
+  printEnvironment(mkifsPath);
   const outFile = output ?? 'output.ifs';
 
   console.log(`Building ${buildfile} -> ${outFile} ...`);
