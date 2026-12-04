@@ -400,18 +400,23 @@ const ruleTypeValue: Rule = (doc) => {
   return out;
 };
 
-/** R15 — multi-line `{ ... }` inline block never closed by a `}` line.
+/** R15 — `{ ... }` inline block never closed by a `}`.
  *  The parser keeps an unterminated block as one logical line (so the
  *  validator can report it instead of crashing); a terminated block's
- *  last physical line is exactly `}` (modulo comment). */
+ *  last physical line is exactly `}` (modulo comment), and a complete
+ *  single-line block ends with `}` on the same line. A lone opener
+ *  such as `boot = {` has neither, so it is unterminated too. */
 const ruleUnterminatedBlock: Rule = (doc) => {
   const out: Diagnostic[] = [];
   for (const line of doc.lines) {
     if (!line.inInlineBlock) continue;
     const physical = line.raw.split('\n');
-    if (physical.length < 2) continue;
     const last = tokenizeLine(physical[physical.length - 1], false);
-    if (last.code.trim() !== '}') {
+    const closed =
+      physical.length >= 2
+        ? last.code.trim() === '}'
+        : last.code.trim().endsWith('}');
+    if (!closed) {
       out.push(
         diag(
           'R15',
@@ -738,6 +743,9 @@ const ruleTrailingAttributes: Rule = (doc) => {
     (last, line, index) => (line.fileSpec !== null ? index : last),
     -1,
   );
+  // No file at all: R16 owns that case, so R26 stays silent instead
+  // of double-reporting the same buildfile.
+  if (lastFileIndex < 0) return [];
   doc.lines.forEach((line, index) => {
     if (line.fileSpec !== null) return;
     if (line.attributeGroups.length === 0) return;

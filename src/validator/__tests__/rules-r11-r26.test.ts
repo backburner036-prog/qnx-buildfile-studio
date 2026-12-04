@@ -153,6 +153,19 @@ describe('R15 unterminated inline block', () => {
   it('accepts a single-line inline block', () => {
     expect(ruleIds('hello.sh = { echo hi }\n')).not.toContain('R15');
   });
+
+  it('flags a single-line block opened but never closed (fix-loop ronde 1)', () => {
+    const found = ofRule('boot = {\n', 'R15');
+    expect(found).toHaveLength(1);
+    expect(found[0].severity).toBe('error');
+    expect(found[0].line).toBe(1);
+    // Same without a trailing newline.
+    expect(ofRule('boot = {', 'R15')).toHaveLength(1);
+  });
+
+  it('flags a single-line opener whose only "}" is inside a comment', () => {
+    expect(ofRule('boot = { # }\n', 'R15')).toHaveLength(1);
+  });
 });
 
 describe('R16 buildfile without files', () => {
@@ -309,6 +322,12 @@ describe('R26 trailing attribute-only line', () => {
 
   it('accepts an attribute-only line followed by files', () => {
     expect(ruleIds('[uid=5]\nlibc.so.1\n')).not.toContain('R26');
+  });
+
+  it('stays silent when the buildfile has no files at all — R16 owns that case (fix-loop ronde 1)', () => {
+    expect(ruleIds('[uid=5]\n')).toEqual(['R16']);
+    expect(ruleIds('[uid=5]')).toEqual(['R16']);
+    expect(ofRule('[uid=5]\n[uid=6]\n', 'R26')).toHaveLength(0);
   });
 });
 
