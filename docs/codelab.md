@@ -96,7 +96,7 @@ starts a comment (with a space before the `#`). There is no backslash line
 continuation.
 
 We will use the sample that ships with the repo,
-`samples/minimal.build`. Read it first — here it is in full:
+`samples/minimal.build`. Read it first — here it is (header comment omitted):
 
 ```text
 # QNX Buildfile Studio — sample: minimal boot (x86_64, QEMU)
