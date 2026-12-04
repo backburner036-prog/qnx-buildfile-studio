@@ -25,7 +25,9 @@ export interface LogEntry {
 
 /**
  * Classify one raw mkifs log line (best-effort, see header warning).
- * - "error" (case-insensitive) anywhere -> error
+ * - "error"/"errors" as whole word(s) (case-insensitive) -> error. A
+ *   substring match would false-positive on words like "terror" — use
+ *   a word boundary (fix W4, from Pattimura's T5b review).
  * - "warning" (case-insensitive) anywhere -> warn
  * - lines starting with "mkifs:" -> info (they are tool chatter, e.g.
  *   "mkifs: ..."), unless they also contain error/warning (handled above)
@@ -33,7 +35,7 @@ export interface LogEntry {
  */
 export function parseLogLine(line: string): LogEntry {
   const lower = line.toLowerCase();
-  if (lower.includes('error')) return { kind: 'error', text: line };
+  if (/\berrors?\b/i.test(line)) return { kind: 'error', text: line };
   if (lower.includes('warning') || lower.includes('warn:')) {
     return { kind: 'warn', text: line };
   }

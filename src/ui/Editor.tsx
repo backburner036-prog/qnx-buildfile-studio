@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react';
 import {
   applySuggestion,
@@ -12,6 +12,8 @@ interface EditorProps {
   onChange: (value: string) => void;
   /** Optional: jump to a line (wired by the lead in App.tsx). */
   onSelectLine?: (line: number) => void;
+  /** 1-based line to jump to; the editor moves the caret there. */
+  selectedLine?: number | null;
 }
 
 const KIND_COLORS: Record<HighlightKind, string> = {
@@ -49,7 +51,7 @@ const SHARED_TEXT_STYLE = {
  * dropdown offers the 26 mkifs attribute names filtered by prefix;
  * click (or Enter/Tab) inserts the highlighted suggestion.
  */
-export function Editor({ value, onChange }: EditorProps) {
+export function Editor({ value, onChange, selectedLine }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const [suggestions, setSuggestions] = useState<AutocompleteState | null>(
@@ -58,6 +60,23 @@ export function Editor({ value, onChange }: EditorProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const highlighted = useMemo(() => highlightSource(value), [value]);
+
+  // Jump to a line when the parent asks (diagnostic clicked in the panel).
+  useEffect(() => {
+    if (selectedLine == null) return;
+    const ta = textareaRef.current;
+    const pre = preRef.current;
+    if (!ta) return;
+    const lines = value.split('\n');
+    const clamped = Math.max(1, Math.min(selectedLine, lines.length));
+    let offset = 0;
+    for (let i = 0; i < clamped - 1; i++) offset += lines[i].length + 1;
+    ta.focus();
+    ta.setSelectionRange(offset, offset);
+    // 13px font * 1.5 line-height = 19.5px per line.
+    ta.scrollTop = (clamped - 1) * 19.5;
+    if (pre) pre.scrollTop = ta.scrollTop;
+  }, [selectedLine, value]);
 
   const refreshSuggestions = (text: string, cursor: number) => {
     const next = getAttributeSuggestions(text, cursor);

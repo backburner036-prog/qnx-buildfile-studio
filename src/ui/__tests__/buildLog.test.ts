@@ -35,6 +35,14 @@ describe('parseLogLine', () => {
     ).toBe('error');
   });
 
+  it('does not flag "error" inside another word (e.g. "terror")', () => {
+    expect(
+      parseLogLine('some random line with the word terror inside').kind,
+    ).toBe('info');
+    // ...but the plural "errors" as its own word still counts.
+    expect(parseLogLine('no errors here').kind).toBe('error');
+  });
+
   it('keeps the original line text untouched', () => {
     const line = 'mkifs: warning: foo';
     expect(parseLogLine(line).text).toBe(line);

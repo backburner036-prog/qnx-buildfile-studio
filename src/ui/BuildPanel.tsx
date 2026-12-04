@@ -193,9 +193,9 @@ export function BuildPanel({
               style={{ maxHeight: '16rem', overflowY: 'auto' }}
             >
               {entries.map((entry, i) => (
-                <div key={i} data-kind={entry.kind}>
+                <span key={i} data-kind={entry.kind} style={{ display: 'block' }}>
                   {entry.text}
-                </div>
+                </span>
               ))}
             </pre>
           )}
