@@ -1,0 +1,3 @@
+[virtual=x86_64,winboot] boot = {
+    startup-x86
+}

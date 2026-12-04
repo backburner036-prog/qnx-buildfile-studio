@@ -1,0 +1,3 @@
+[perms=888] a
+[perms=rwxr-xr-x] b
+[dperms=08] c

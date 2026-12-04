@@ -1,0 +1,6 @@
+[virtual=x86_64,multiboot] boot = {
+    startup-x86
+}
+[virtual=x86_64,multiboot] boot = {
+    startup-x86
+}
