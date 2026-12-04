@@ -213,6 +213,17 @@ describe('parseBuildfile edge cases', () => {
     expect(doc.lines[1].fileSpec?.targetPath).toBe('libc.so.1');
   });
 
+  it('does not treat a brace inside a host path as an inline block', () => {
+    const doc = parseBuildfile('target=/x/{y}\n');
+    expect(doc.lines).toHaveLength(1);
+    expect(doc.lines[0].fileSpec).toEqual({
+      kind: 'mapped',
+      targetPath: 'target',
+      hostPath: '/x/{y}',
+      inlineContents: null,
+    });
+  });
+
   it('parses an attribute-only line (applies to subsequent files)', () => {
     const doc = parseBuildfile('[uid=0 gid=0]\nlibc.so.1\n');
     expect(doc.lines).toHaveLength(2);

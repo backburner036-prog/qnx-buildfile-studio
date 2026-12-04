@@ -157,13 +157,15 @@ export function parseBuildfile(source: string): BuildfileDocument {
     }
 
     // Single-line inline block: `target = { contents }` opens and closes
-    // on the same line (balanced braces, `=` before the `{`).
+    // on the same line (balanced braces, `=` right before the `{`).
+    // A brace inside a host path (`target=/x/{y}`) is not an inline
+    // block — the text before `{` must end with `=`.
     const spec = tok.fileSpecRaw;
     const braceOpen = spec.indexOf('{');
     const braceClose =
       braceOpen >= 0 ? spec.indexOf('}', braceOpen + 1) : -1;
-    const eq = braceOpen >= 0 ? spec.indexOf('=') : -1;
-    if (braceOpen >= 0 && braceClose > braceOpen && eq >= 0 && eq < braceOpen) {
+    const beforeBrace = braceOpen >= 0 ? spec.slice(0, braceOpen).trim() : '';
+    if (braceOpen >= 0 && braceClose > braceOpen && beforeBrace.endsWith('=')) {
       const attributeGroups = tok.groups.map((group) =>
         group
           .trim()
