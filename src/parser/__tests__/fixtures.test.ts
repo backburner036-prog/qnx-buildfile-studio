@@ -60,29 +60,55 @@ describe('fixture: samples/minimal.build', () => {
 describe('fixture: samples/networking.build', () => {
   it('parses boot + networking init block and plain paths', () => {
     const doc = parseBuildfile(networkingBuild);
-    expect(doc.lines).toHaveLength(18);
+    expect(doc.lines).toHaveLength(66);
 
-    const boot = doc.lines[5];
+    const boot = doc.lines[26];
     expect(boot.fileSpec).toMatchObject({ kind: 'inline', targetPath: 'boot' });
     expect(boot.fileSpec?.inlineContents).toContain('startup-x86');
 
-    const init = doc.lines[7];
+    const init = doc.lines[28];
     expect(init.fileSpec).toMatchObject({ kind: 'inline', targetPath: 'init' });
-    expect(init.fileSpec?.inlineContents).toContain('io-pkt-v6-hc -d e1000');
-    expect(init.fileSpec?.inlineContents).toContain('dhcp.client -i wm0');
-    expect(init.fileSpec?.inlineContents).toContain('ifconfig wm0 10.0.2.15 up');
+    expect(init.fileSpec?.inlineContents).toContain(
+      'io-sock -d /proc/boot/devs-vtnet_pci.so',
+    );
+    expect(init.fileSpec?.inlineContents).toContain('dhcpcd -b vtnet0');
+    expect(init.fileSpec?.inlineContents).toContain(
+      'ifconfig vtnet0 10.0.2.15 up',
+    );
 
-    const paths = doc.lines.slice(9).map((l) => l.fileSpec?.targetPath);
+    const paths = doc.lines.slice(35).map((l) => l.fileSpec?.targetPath);
     expect(paths).toEqual([
-      'libc.so.1',
-      'libm.so.2',
-      'libsocket.so.3',
+      'libc.so.6',
+      'libm.so.3',
+      'libsocket.so.4',
+      'libslog2.so.1',
+      'libqcrypto.so.1.0',
+      'qcrypto-openssl-3.so',
+      'libcrypto.so.3',
+      'libz.so.2',
+      'libexpat.so.2',
+      'libjail.so.1',
+      'ldqnx-64.so.2',
       'devc-con',
-      'io-pkt-v6-hc',
+      'devc-ser8250',
+      'slogger2',
+      'pci-server',
+      '/lib/dll/pci/pci_server-buscfg-generic.so',
+      'random',
+      'devr-virtio.so',
+      'io-sock',
       'ifconfig',
-      'dhcp.client',
+      'dhcpcd',
       'sh',
-      'ls',
+      'libsecpol.so.1',
+      'libgcc_s.so.1',
+      'libqh.so.1',
+      'libpci.so.3.0',
+      'devs-vtnet_pci.so',
+      '/var',
+      '/var/db',
+      '/var/run',
+      '/var/run/dhcpcd',
     ]);
   });
 });
@@ -90,7 +116,7 @@ describe('fixture: samples/networking.build', () => {
 describe('fixture: samples/script-demo.build', () => {
   it('parses boot, init script and an inline file block', () => {
     const doc = parseBuildfile(scriptDemoBuild);
-    expect(doc.lines).toHaveLength(20);
+    expect(doc.lines).toHaveLength(23);
 
     const boot = doc.lines[8];
     expect(boot.fileSpec).toMatchObject({ kind: 'inline', targetPath: 'boot' });
@@ -104,7 +130,7 @@ describe('fixture: samples/script-demo.build', () => {
     expect(init.fileSpec?.inlineContents).toContain('sh /proc/boot/hello.sh');
 
     const hello = doc.lines[13];
-    expect(hello.line).toBe(25);
+    expect(hello.line).toBe(27);
     expect(hello.attributeGroups).toHaveLength(0);
     expect(hello.comment).toBeNull();
     expect(hello.fileSpec).toMatchObject({
@@ -116,7 +142,16 @@ describe('fixture: samples/script-demo.build', () => {
     );
 
     const paths = doc.lines.slice(15).map((l) => l.fileSpec?.targetPath);
-    expect(paths).toEqual(['libc.so.1', 'libm.so.2', 'devc-con', 'sh', 'ls']);
+    expect(paths).toEqual([
+      'libc.so.6',
+      'libm.so.3',
+      'ldqnx-64.so.2',
+      'devc-con',
+      'devc-ser8250',
+      'sh',
+      'libsecpol.so.1',
+      'libgcc_s.so.1',
+    ]);
   });
 });
 

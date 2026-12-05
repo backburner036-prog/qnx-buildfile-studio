@@ -125,13 +125,13 @@ describe('templates', () => {
     const errors = validate(doc).filter((d) => d.severity === 'error');
     expect(errors).toEqual([]);
     const tree = buildImageTree(doc);
-    expect(tree.summary.total).toBe(11);
+    expect(tree.summary.total).toBe(29);
     expect(tree.bootstrap.map((e) => e.targetPath)).toEqual([
       'boot',
       'init',
     ]);
     const driverEntry = tree.rest.find(
-      (e) => e.targetPath === 'devnp-e1000.so',
+      (e) => e.targetPath === 'devs-vtnet_pci.so',
     )!;
     expect(driverEntry.perms).toBe('0755');
   });

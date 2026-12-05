@@ -1,8 +1,29 @@
 # QNX Buildfile Studio — sample: boot + networking (x86_64, QEMU)
-# Same grammar notes as minimal.build. The io-pkt stack is started in
+# Same grammar notes as minimal.build. The io-sock stack is started in
 # the init script before the console is reopened.
-# NOTE: driver/interface names follow the canonical QNX sample form;
-# re-check them against the QNX docs during setup on 4 Dec.
+# NOTE: verified against QNX SDP 8.0 (6 Dec 2026): QNX 8.0 replaced
+#   io-pkt with io-sock, libsocket.so.3 with libsocket.so.4, dhcp.client
+#   with dhcpcd, and devnp-*.so drivers with devs-*.so (here
+#   devs-vtnet_pci.so for QEMU virtio-net, interface vtnet0).
+#   io-sock needs slogger2 running first (it logs via slog2) and the
+#   random service (/dev/random) — without it io-sock exits at startup.
+#   random itself needs an entropy source: devr-virtio.so reads it from
+#   a virtio RNG device, so boot QEMU with `-device virtio-rng-pci`
+#   (in addition to `-device virtio-net-pci,netdev=...`). PCI devices
+#   are enumerated by pci-server, which needs its buscfg module at
+#   /lib/dll/pci/ (placed there with a mapped spec; mkifs expands
+#   ${QNX_TARGET} in the host path).
+#   dhcpcd needs /var/db and /var/run/dhcpcd (created here with
+#   [type=dir]); it runs fine on built-in defaults with no config file
+#   (mkifs only finds host files in the target lib/bin/sbin dirs,
+#   so /etc/dhcpcd.conf cannot be pulled in by plain name).
+#   Boot status 6 Dec 2026: builds with mkifs and boots in QEMU to
+#   BOOT-OK, but vtnet0 does NOT come up under QEMU `-kernel`
+#   (multiboot) boot — pci-server never creates /dev/pci
+#   (startup-x86 reports "ACPI table not found"), so the virtio
+#   RNG/net devices are never enumerated, random has no entropy
+#   source and io-sock exits. Network bring-up is NOT verified
+#   with this boot method.
 [virtual=x86_64,multiboot] boot = {
     startup-x86 -D 8250
     procnto-smp-instr
@@ -10,23 +31,60 @@
 
 [+script] init = {
     display_msg "QNX Buildfile Studio — boot + networking"
-    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
-    io-pkt-v6-hc -d e1000
+    procmgr_symlink ../../proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    /proc/boot/slogger2
+    waitfor /dev/slog
+    /proc/boot/pci-server
+    /proc/boot/random -l devr-virtio.so
+    waitfor /dev/random
+    /proc/boot/io-sock -d /proc/boot/devs-vtnet_pci.so
     waitfor /dev/socket
-    ifconfig wm0 10.0.2.15 up
-    dhcp.client -i wm0
-    devc-con -n4
+    /proc/boot/ifconfig vtnet0 10.0.2.15 up
+    /proc/boot/dhcpcd -b vtnet0
+    /proc/boot/devc-con -n4
+    /proc/boot/devc-ser8250
     waitfor /dev/con1
     reopen /dev/con1
     display_msg "Network up."
+    /proc/boot/sh -c "ifconfig vtnet0 > /dev/ser1"
+    /proc/boot/sh -c "echo BOOT-OK > /dev/ser1"
 }
 
-libc.so.1
-libm.so.2
-libsocket.so.3
+# qcrypto needs its config file plus the OpenSSL 3 plugin: without
+# /etc/qcrypto.conf the random service fails at qcrypto init and
+# io-sock then exits (it cannot open /dev/random).
+[uid=0 gid=0 perms=0644] /etc/qcrypto.conf = {
+openssl-3 tags=*
+}
+
+libc.so.6
+libm.so.3
+libsocket.so.4
+libslog2.so.1
+libqcrypto.so.1.0
+qcrypto-openssl-3.so
+libcrypto.so.3
+libz.so.2
+libexpat.so.2
+libjail.so.1
+ldqnx-64.so.2
 devc-con
-io-pkt-v6-hc
+devc-ser8250
+slogger2
+pci-server
+/lib/dll/pci/pci_server-buscfg-generic.so = ${QNX_TARGET}/x86_64/lib/dll/pci/pci_server-buscfg-generic.so
+random
+devr-virtio.so
+io-sock
 ifconfig
-dhcp.client
+dhcpcd
 sh
-ls
+libsecpol.so.1
+libgcc_s.so.1
+libqh.so.1
+libpci.so.3.0
+devs-vtnet_pci.so
+[type=dir] /var
+[type=dir] /var/db
+[type=dir] /var/run
+[type=dir] /var/run/dhcpcd

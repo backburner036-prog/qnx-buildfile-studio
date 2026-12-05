@@ -109,7 +109,7 @@ starts a comment (with a space before the `#`). There is no backslash line
 continuation.
 
 We will use the sample that ships with the repo,
-`samples/minimal.build`. Read it first — here it is (header comment omitted):
+`samples/minimal.build`. Read it first — here it is (header note lines 2–7 omitted):
 
 ```text
 # QNX Buildfile Studio — sample: minimal boot (x86_64, QEMU)
@@ -428,10 +428,14 @@ project on 5 Dec 2026.)
 
 ## What next?
 
-- Try the other samples in `samples/`: `networking.build` and
-  `script-demo.build` — validate each one, then build and boot it.
-  (Only `minimal.build` is boot-verified so far; the other two have not
-  been built or booted in this project yet.)
+- Try the other samples in `samples/`: `networking.build`,
+  `script-demo.build` and `driver.build` — validate each one, then
+  build and boot it. `script-demo.build` is fully boot-verified
+  (builds + boots to `BOOT-OK`). `networking.build` and `driver.build`
+  build and boot to `BOOT-OK`, but their network interface does not
+  come up under QEMU `-kernel` (multiboot) boot — `pci-server` never
+  creates `/dev/pci`, so the virtio devices are never enumerated.
+  (Verified 6 Dec 2026.)
 - Break a buildfile on purpose (add a second bracket group, a typo'd
   attribute, a `#` with no space) and watch the validator catch it.
 - When you are comfortable, write a buildfile from scratch for your own
