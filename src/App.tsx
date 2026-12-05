@@ -2,10 +2,18 @@ import { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { parseBuildfile } from './parser';
 import { validate } from './validator';
+import type { Diagnostic } from './validator';
+import { applyAllFixes, applyFix } from './validator';
 import { BuildPanel } from './ui/BuildPanel';
 import type { BuildStatus } from './ui/BuildPanel';
 import { DiagnosticsPanel } from './ui/DiagnosticsPanel';
 import { Editor } from './ui/Editor';
+import {
+  DEFAULT_FLASH_BUDGET_MB,
+  analysisToDiagnostics,
+  withBudget,
+} from './ui/imageAnalysis';
+import type { ImageAnalysis } from './ui/imageAnalysis';
 import { TemplatePicker } from './ui/TemplatePicker';
 import { Visualizer } from './ui/Visualizer';
 import minimalBuild from '../samples/minimal.build?raw';
@@ -26,8 +34,46 @@ export default function App() {
   const doc = useMemo(() => parseBuildfile(source), [source]);
   // No fileExists resolver in the browser, so rule R07 is skipped here.
   const diagnostics = useMemo(() => validate(doc), [doc]);
-  const errors = diagnostics.filter((d) => d.severity === 'error').length;
-  const warnings = diagnostics.filter((d) => d.severity === 'warning').length;
+  // Image analysis loaded from --analyze --json (flash budget + ELF CPU).
+  // The browser has no filesystem access, so the analysis comes from the
+  // companion script; its R07/R28/BUDGET diagnostics merge with the
+  // validator's (no duplicates: the browser validator skips R07/R28).
+  const [analysis, setAnalysis] = useState<ImageAnalysis | null>(null);
+  const [budgetMb, setBudgetMb] = useState(DEFAULT_FLASH_BUDGET_MB);
+  const effectiveAnalysis = useMemo(
+    () =>
+      analysis === null
+        ? null
+        : withBudget(analysis, budgetMb * 1024 * 1024),
+    [analysis, budgetMb],
+  );
+  const allDiagnostics = useMemo(() => {
+    const merged: Diagnostic[] =
+      effectiveAnalysis === null
+        ? [...diagnostics]
+        : [...diagnostics, ...analysisToDiagnostics(effectiveAnalysis)];
+    merged.sort(
+      (a, b) => a.line - b.line || a.ruleId.localeCompare(b.ruleId),
+    );
+    return merged;
+  }, [diagnostics, effectiveAnalysis]);
+  const errors = allDiagnostics.filter((d) => d.severity === 'error').length;
+  const warnings = allDiagnostics.filter(
+    (d) => d.severity === 'warning',
+  ).length;
+
+  const handleFix = (diagnostic: Diagnostic) => {
+    setSource((prev) => applyFix(prev, diagnostic));
+  };
+
+  const handleFixAll = () => {
+    setSource((prev) => applyAllFixes(prev).source);
+  };
+
+  const handleAnalysisLoad = (loaded: ImageAnalysis) => {
+    setAnalysis(loaded);
+    setBudgetMb(loaded.budgetBytes / (1024 * 1024));
+  };
 
   const selectTemplate = (next: string) => {
     setSource(next);
@@ -80,14 +126,24 @@ export default function App() {
       <p>
         {errors} error(s), {warnings} warning(s)
       </p>
-      <DiagnosticsPanel diagnostics={diagnostics} onSelectLine={setSelectedLine} />
+      <DiagnosticsPanel
+        diagnostics={allDiagnostics}
+        onSelectLine={setSelectedLine}
+        onFix={handleFix}
+        onFixAll={handleFixAll}
+      />
       <Visualizer doc={doc} />
       <BuildPanel
         buildfileName={buildfileName}
-        diagnostics={diagnostics}
+        diagnostics={allDiagnostics}
         status={buildStatus}
         log={buildLog}
         onBuild={handleBuild}
+        analysis={effectiveAnalysis}
+        budgetMb={budgetMb}
+        onBudgetChange={setBudgetMb}
+        onAnalysisLoad={handleAnalysisLoad}
+        onAnalysisClear={() => setAnalysis(null)}
       />
       <div>
         <button type="button" onClick={exportBuildfile}>
@@ -107,8 +163,9 @@ export default function App() {
       <footer>
         <p>
           QNX Global Hackathon, Developer Tooling &amp; Host Tools. Parser +
-          validator 26 aturan, visualizer, template, one-click build via
-          mkifs (butuh SDP 8.0 terinstal).
+          validator 28 aturan (termasuk auto-fix R01/R06/R27, cek CPU ELF
+          R28, dan analisis image via --analyze), visualizer, template,
+          one-click build via mkifs (butuh SDP 8.0 terinstal).
         </p>
       </footer>
     </main>

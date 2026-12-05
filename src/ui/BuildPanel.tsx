@@ -7,6 +7,9 @@ import {
   parseLog,
   qemuBootCommand,
 } from './buildLog';
+import { ImageAnalysis } from './ImageAnalysis';
+import { DEFAULT_FLASH_BUDGET_MB } from './imageAnalysis';
+import type { ImageAnalysis as ImageAnalysisData } from './imageAnalysis';
 
 export type BuildStatus =
   | 'idle'
@@ -31,6 +34,13 @@ export interface BuildPanelProps {
   onBuild: () => void;
   /** Download the built .ifs image. Shown on success when provided. */
   onDownload?: () => void;
+  /** Image analysis loaded from --analyze --json (optional). */
+  analysis?: ImageAnalysisData | null;
+  /** Flash budget in MB shown in the analysis panel. */
+  budgetMb?: number;
+  onBudgetChange?: (mb: number) => void;
+  onAnalysisLoad?: (analysis: ImageAnalysisData) => void;
+  onAnalysisClear?: () => void;
 }
 
 const STATUS_LABEL: Record<BuildStatus, string> = {
@@ -60,6 +70,11 @@ export function BuildPanel({
   buildDurationMs,
   onBuild,
   onDownload,
+  analysis = null,
+  budgetMb = DEFAULT_FLASH_BUDGET_MB,
+  onBudgetChange,
+  onAnalysisLoad,
+  onAnalysisClear,
 }: BuildPanelProps) {
   const errors = diagnostics.filter((d) => d.severity === 'error');
   const warnings = diagnostics.filter((d) => d.severity === 'warning');
@@ -140,6 +155,16 @@ export function BuildPanel({
       <button type="button" onClick={onBuild} disabled={buildDisabled}>
         Build {ifsName}
       </button>
+
+      {onAnalysisLoad && onAnalysisClear && onBudgetChange && (
+        <ImageAnalysis
+          analysis={analysis}
+          budgetMb={budgetMb}
+          onBudgetChange={onBudgetChange}
+          onLoad={onAnalysisLoad}
+          onClear={onAnalysisClear}
+        />
+      )}
 
       {status === 'error' && (
         <div role="alert">

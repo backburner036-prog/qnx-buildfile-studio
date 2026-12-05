@@ -1,17 +1,25 @@
 import type { Diagnostic } from '../validator';
+import { isFixable } from '../validator';
 
 interface DiagnosticsPanelProps {
   diagnostics: Diagnostic[];
   /** Optional: called with the 1-based line when a diagnostic is clicked. */
   onSelectLine?: (line: number) => void;
+  /** Optional: fix one fixable diagnostic (R01, R06, R27 only). */
+  onFix?: (diagnostic: Diagnostic) => void;
+  /** Optional: fix all fixable diagnostics at once. */
+  onFixAll?: () => void;
 }
 
 export function DiagnosticsPanel({
   diagnostics,
   onSelectLine,
+  onFix,
+  onFixAll,
 }: DiagnosticsPanelProps) {
   const errors = diagnostics.filter((d) => d.severity === 'error').length;
   const warnings = diagnostics.filter((d) => d.severity === 'warning').length;
+  const fixableCount = diagnostics.filter(isFixable).length;
 
   if (diagnostics.length === 0) {
     return (
@@ -27,6 +35,16 @@ export function DiagnosticsPanel({
       <p>
         {errors} error, {warnings} warning
       </p>
+      {fixableCount > 0 && onFixAll && (
+        <p>
+          <button type="button" onClick={onFixAll}>
+            Fix all safe issues ({fixableCount})
+          </button>{' '}
+          Perbaiki otomatis masalah sintaks yang aman (R01, R06, R27).
+          Masalah semantik (nilai salah, file hilang, urutan boot, soname)
+          tidak pernah di-fix otomatis.
+        </p>
+      )}
       <ul style={{ listStyle: 'none', padding: 0 }}>
         {diagnostics.map((d) => {
           const body = (
@@ -65,6 +83,15 @@ export function DiagnosticsPanel({
                 </button>
               ) : (
                 body
+              )}
+              {onFix && isFixable(d) && (
+                <button
+                  type="button"
+                  onClick={() => onFix(d)}
+                  title={`Perbaiki otomatis (${d.ruleId})`}
+                >
+                  Fix
+                </button>
               )}
             </li>
           );

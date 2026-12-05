@@ -426,6 +426,47 @@ project on 5 Dec 2026.)
 
 ---
 
+## Step 6 — Auto-fix, flash budget, and the ELF CPU check
+
+> Added 6 Dec 2026, after the codelab verification pass. The commands
+> below were run live (see the outputs quoted); the UI wiring and the
+> rules were verified by the project's test suite (188/188 green).
+> The codelab as a whole still needs its re-verification pass before
+> final submit.
+
+The Studio now has three more tools, all verified 6 Dec 2026:
+
+**1. Auto-fix — safe syntax only.** When the validator flags R01 (split
+attribute brackets), R06 (no space before `#`), or R27 (spaces around
+`=` in attributes), the diagnostic has a **Fix** button, and the panel
+has **Fix all safe issues**. Example — paste `[uid = 5] [gid = 6] x#note`
+and fix-all turns it into `[uid=5 gid=6] x #note` in one pass. Semantic
+problems (wrong values, missing files, boot order, sonames) are never
+auto-fixed. The fix never touches `{ ... }` block contents.
+
+**2. Flash budget.** The browser cannot see host files, so the companion
+script measures them:
+
+```sh
+source ~/qnx800/qnxsdp-env.sh
+node scripts/qnx-build.mjs --analyze samples/minimal.build
+```
+
+Real output (6 Dec 2026): 10 files, 0 missing, raw total 2.5 MB,
+budget 16.0 MB — "OK: estimated image size fits the flash budget."
+Load the JSON in the Studio (Build panel → Load analysis JSON) to see
+the per-file breakdown and change the budget; over budget is a warning,
+not an error. The compressed size is a **gzip estimate**, not mkifs
+compression — it only applies to `+compress` entries.
+
+**3. ELF CPU check (R28).** The same analysis reads each binary's ELF
+header (`e_machine`) and flags anything not built for x86-64 — the QEMU
+target. All 8 binaries of `minimal.build` report `x86-64` (verified live
+6 Dec 2026). In the Studio, a wrong-CPU binary also appears as an R28
+error in the diagnostics list, and a missing host file as R07.
+
+---
+
 ## What next?
 
 - Try the other samples in `samples/`: `networking.build`,

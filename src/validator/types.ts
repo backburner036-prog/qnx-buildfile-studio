@@ -21,4 +21,11 @@ export interface ValidateOptions {
    *  host path as written (for a plain `path` spec that is the same string;
    *  for `target=host` it is the host side). */
   fileExists?: (hostPath: string) => boolean;
+  /** Optional ELF machine check. When provided, rule R28 reports binary
+   *  file entries built for a CPU other than x86_64 (e_machine 62); when
+   *  omitted, R28 is skipped — a browser has no host filesystem to read.
+   *  The resolver receives the host path as written and returns the
+   *  `e_machine` value from the ELF header, or null when the file does
+   *  not exist or is not an ELF binary. */
+  elfMachine?: (hostPath: string) => number | null;
 }

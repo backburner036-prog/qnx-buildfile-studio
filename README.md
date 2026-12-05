@@ -2,18 +2,28 @@
 
 Write, validate and visualize QNX buildfiles — and build them for QEMU with `mkifs`.
 
-> **Status:** built and verified (6 Dec 2026). Validator R01–R26 live,
+> **Status:** built and verified (6 Dec 2026). Validator R01–R28 live,
 > all 4 samples build with `mkifs` on QNX SDP 8.0 and boot in QEMU;
-> codelab VERIFIED 6 Dec 2026. Tests 132/132 green.
+> codelab VERIFIED 6 Dec 2026. Tests 188/188 green.
 > Hackathon submission deadline: **16 Dec 2026, 02:00 WIB**.
 > Built for the **QNX Global Hackathon 2026** (BlackBerry), category
 > **Developer Tooling & Host Tools**.
 
 ## What it does
 
-- Paste or import a buildfile and get instant validation: 26 rules
-  (R01–R26), each with a plain-language error, line number, why it
+- Paste or import a buildfile and get instant validation: 28 rules
+  (R01–R28), each with a plain-language error, line number, why it
   matters, and how to fix it.
+- **Auto-fix (safe syntax only):** a "Fix" button on each fixable
+  diagnostic and "Fix all safe issues" in the editor fix R01 (split
+  attribute brackets), R06 (missing space before `#`), and R27 (spaces
+  around `=` in attributes). Semantic problems are never auto-fixed.
+- **Flash budget:** run `node scripts/qnx-build.mjs --analyze <buildfile>
+  --json` and load the JSON in the Build panel to see per-file host
+  sizes, a gzip compressed-size estimate, and the total vs a budget
+  (default 16 MB, editable in the UI). Over budget is a warning.
+- **ELF CPU check:** the same analysis flags binaries built for the
+  wrong CPU (R28) — the QEMU target is x86-64 (e_machine 62).
 - Visualize what goes into your boot image: files, permissions, owners.
 - One-click build with `mkifs` (needs QNX SDP 8.0 on the machine) and boot
   the image in QEMU.
@@ -53,12 +63,32 @@ qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none -kernel dist/minimal.ifs
 is not installed, instead of failing with a cryptic error. It also prints
 the `QNX_TARGET` / `MKIFS_PATH` search-path state mkifs will use.
 
+## Analyze an image: flash budget + ELF CPU check (no SDP needed)
+
+```sh
+# Needs only the host files the buildfile refers to — no mkifs, no SDP.
+source ~/qnx800/qnxsdp-env.sh   # only to set QNX_TARGET for the search
+node scripts/qnx-build.mjs --analyze samples/minimal.build
+node scripts/qnx-build.mjs --analyze samples/minimal.build --budget 8M --json > analysis.json
+```
+
+`--analyze` resolves each file entry the way mkifs searches (buildfile
+dir, cwd, `MKIFS_PATH`, `$QNX_TARGET/$PROCESSOR` + its `lib`/`usr/lib`/
+`sbin`/`usr/sbin`/`bin`/`usr/bin` subdirs), reports the real host size,
+a gzip estimate of the compressed size for `+compress` entries, and the
+ELF CPU (`e_machine`) of each binary. Missing files are reported as R07
+and wrong-CPU binaries as R28; over-budget is a warning, not an error.
+Load `analysis.json` in the web app (Build panel → Load analysis JSON)
+to see the breakdown there. The compressed size is a gzip estimate, not
+mkifs compression — the real `.ifs` for `minimal.build` is 2.891.844 byte
+vs a 2,5 MB raw total.
+
 ## Project structure
 
 ```text
 src/
   parser/      tokenizer + AST for the mkifs buildfile grammar
-  validator/   validation rules (R01–R26)
+  validator/   validation rules (R01–R28) + auto-fix (R01, R06, R27)
   ui/          editor, diagnostics panel, template picker, visualizer
 samples/       minimal.build, networking.build, script-demo.build, driver.build
 scripts/       qnx-build.mjs (mkifs wrapper)

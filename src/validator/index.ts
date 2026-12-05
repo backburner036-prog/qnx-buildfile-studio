@@ -4,6 +4,14 @@ import type { Diagnostic, ValidateOptions } from './types';
 
 export { RULES, validateDocument };
 export type { Diagnostic, DiagnosticSeverity, ValidateOptions } from './types';
+export {
+  FIXABLE_RULE_IDS,
+  applyAllFixes,
+  applyFix,
+  isFixable,
+} from './autofix';
+export type { ApplyAllResult } from './autofix';
+export { elfMachineName } from './rules';
 
 /** Validate a parsed buildfile document with all rules. */
 export function validate(

@@ -765,6 +765,85 @@ const ruleTrailingAttributes: Rule = (doc) => {
   return out;
 };
 
+/** R27 — spaces around `=` inside an attribute group: `[uid = 5]`.
+ *  mkifs reads each attribute as a single token; a space splits
+ *  `uid = 5` into three tokens, which the validator then misreads as a
+ *  bare value attribute (R03) plus unknown attributes (R02) — one
+ *  confusing cluster for a single typo. Only `=` inside `[...]` groups
+ *  is checked: `boot = {` and `target=host` in the file spec, and `=`
+ *  inside a `#` comment, are not attributes and stay silent. One
+ *  diagnostic per offending group. Safe auto-fix: remove the spaces
+ *  (see src/validator/autofix.ts). */
+const ruleSpacesAroundEquals: Rule = (doc) => {
+  const out: Diagnostic[] = [];
+  for (const line of doc.lines) {
+    // Attribute groups live on the first physical line (for `{ ... }`
+    // blocks that is the opening line; the rest is block contents).
+    const firstPhysical = line.raw.split('\n')[0];
+    const tok = tokenizeLine(firstPhysical, false);
+    for (const group of tok.groups) {
+      if (/\s=|=\s/.test(group)) {
+        out.push(
+          diag(
+            'R27',
+            'error',
+            line.line,
+            `Spaces around "=" in attribute group "[${group.trim()}]"`,
+            'mkifs reads each attribute as one token; "uid = 5" splits into three tokens, so mkifs sees a bare "uid" and a stray "5", not uid=5.',
+            'Remove the spaces around =, e.g. [uid=5]. The editor\'s Fix button does this for you.',
+          ),
+        );
+      }
+    }
+  }
+  return out;
+};
+
+/** R28 — a binary file entry built for the wrong CPU. Only runs when the
+ *  caller supplies an `elfMachine` resolver (Node/CLI); skipped in the
+ *  browser. The QEMU target in this project is x86_64 (e_machine 62):
+ *  an AArch64 (183) or 32-bit x86 (3) binary in the image builds fine
+ *  with mkifs and then silently fails to run anything. */
+const ELF_MACHINE_NAMES: Readonly<Record<number, string>> = {
+  3: 'Intel 80386 (x86, 32-bit)',
+  8: 'MIPS',
+  20: 'PowerPC',
+  21: 'PowerPC 64-bit',
+  40: 'ARM',
+  43: 'RISC-V',
+  62: 'x86-64',
+  183: 'AArch64',
+};
+
+export function elfMachineName(machine: number): string {
+  return ELF_MACHINE_NAMES[machine] ?? `unknown CPU (e_machine ${machine})`;
+}
+
+const ruleWrongCpuElf: Rule = (doc, options) => {
+  const out: Diagnostic[] = [];
+  const elfMachine = options.elfMachine;
+  if (!elfMachine) return out;
+  for (const line of doc.lines) {
+    const spec = line.fileSpec;
+    if (!spec || spec.kind === 'inline') continue;
+    const hostPath = spec.kind === 'mapped' ? spec.hostPath : spec.targetPath;
+    if (!hostPath) continue;
+    const machine = elfMachine(hostPath);
+    if (machine === null || machine === 62) continue;
+    out.push(
+      diag(
+        'R28',
+        'error',
+        line.line,
+        `Binary "${hostPath}" is built for ${elfMachineName(machine)}, not x86-64`,
+        'mkifs copies the file into the image without checking its CPU, so a wrong-CPU binary builds fine and then fails to run (or is never started) on the x86_64 target.',
+        'Replace it with an x86_64 build of the same file, or drop the entry.',
+      ),
+    );
+  }
+  return out;
+};
+
 /** The first 10 validation rules (brief §2); R11–R26 added 4–6 Des
  *  (validator track T2-A). Values checked against the QNX SDP 8.0
  *  mkifs Utilities Reference: type ∈ {link, fifo, file, dir};
@@ -796,6 +875,8 @@ export const RULES: Rule[] = [
   ruleNoBootBlock,
   ruleDuplicateBootBlock,
   ruleTrailingAttributes,
+  ruleSpacesAroundEquals,
+  ruleWrongCpuElf,
 ];
 
 /** Run all rules over a parsed document, sorted by line, then rule id. */
