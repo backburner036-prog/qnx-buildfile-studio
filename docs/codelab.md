@@ -1,21 +1,25 @@
 # Build your first QNX boot image with Buildfile Studio
 
-> **Status: DRAFT** — written 4 Dec 2026, wave W1 of the QNX Buildfile Studio
-> hackathon build. The parser and validator (steps 1–2) work today in the
-> browser with no QNX software installed. Every step that needs the QNX SDP
-> or QEMU is marked **TODO-verify**: the SDP is not installed on this machine
-> yet, so no `mkifs` or QEMU output in this document has been run live. Do not
-> treat a `TODO-verify` step as confirmed until someone runs it on a machine
-> with SDP 8.0 + QEMU installed and pastes the real output here.
+> **Status: VERIFIED 6 Dec 2026** — steps 1–4 below were run live on QNX
+> SDP 8.0 (Ubuntu 24.04.5, QEMU 8.2.2) and the real output is pasted in.
+> The parser and validator (steps 1–2) work in the browser with no QNX
+> software installed. Two notes are still marked **TODO-verify**: the exact
+> myQNX licence page flow (step 0.1 — the licence itself is already
+> deployed for this project) and the full QEMU `apt` lines (step 0.3 —
+> QEMU 8.2.2 itself is verified, the full lines were not run verbatim).
+> Everything else in this document was run live; do not treat a
+> `TODO-verify` note as confirmed until someone runs it.
 >
-> **Time estimate:** about 90 minutes end to end once the SDP is installed
-> (the SDP download itself is ~6.4 GB — start it first and do the rest while
-> it downloads). The tutorial-community path (WSL2 + Ubuntu 24.04 + SDP +
-> QEMU) was re-verified 9 Nov 2026; see the brief for the source.
+> **Time estimate:** about 90 minutes end to end once the SDP is installed.
+> Measured in this project: ~3.2 GB of `.qpkg` downloads, ~3.5 GB installed
+> (185 packages), and the offline install itself took about 200 seconds.
+> The tutorial-community path (WSL2 + Ubuntu 24.04 + SDP + QEMU) was
+> re-verified 9 Nov 2026; see the brief for the source.
 >
 > **What you will end up with:** a minimal QNX boot image (`.ifs`) built from
 > a buildfile you wrote yourself, validated in Buildfile Studio, and booted
-> in QEMU — plus the knowledge to read the error when a buildfile breaks.
+> in QEMU — the serial console prints your message followed by `BOOT-OK` —
+> plus the knowledge to read the error when a buildfile breaks.
 
 ---
 
@@ -34,19 +38,26 @@ Studio itself.
 
 > TODO-verify: the exact licence page flow and the deployed-licence
 > confirmation screen. A licence (Serial 911285-10501356, Status: Deployed)
-> already exists for this project — the steps above are the generic path for
-> a new reader.
+> already exists for this project — verified deployed 5–6 Dec 2026 — so
+> the steps above are the generic path for a new reader, not a flow that
+> was re-run for this document.
 
 ### 0.2 QNX Software Center + SDP 8.0
 
 1. Install the QNX Software Center (~100 MB).
-2. From it, install **QNX SDP 8.0** (~6.4 GB installed).
+2. From it, install **QNX SDP 8.0**. In this project the install landed in
+   `~/qnx800`, ~3.5 GB, 185 packages (QNX Software Center 2.0.4,
+   baseline `com.qnx.qnx800`, installed offline from 204 `.qpkg` files).
 3. Also install the **Quick Start Target Image (QSTI) for QEMU** package
-   (`com.qnx.qnx800.quickstart.qemu`).
+   (`com.qnx.qnx800.quickstart.qemu`). The package exists and its unpacked
+   image boots in QEMU (verified 5 Dec 2026).
 
-> TODO-verify: exact QSC package names as shown in the Software Center UI,
-> and the installed paths. Per the QNX docs, the QSTI contents land in
-> `~/qnx800/images/qemu`.
+> Note, from this project's install: the offline QSC install of the
+> quickstart package failed on this machine because the overlay `/` ran
+> out of space while staging (~3.1 GB free, three artefacts ~2.5 GB).
+> The baseline SDP install itself was unaffected, and the QEMU image was
+> unpacked from the downloaded package files instead. If you install
+> through the QSC GUI with enough free disk, this should not apply to you.
 
 ### 0.3 QEMU
 
@@ -65,24 +76,26 @@ those two):
   sudo apt install qemu-system qemu-utils qemu-user qemu-user-binfmt qemu-block-extra libvirt-daemon-system libvirt-clients libguestfs-tools bridge-utils
   ```
 
-> TODO-verify: run both install commands on a clean Ubuntu 22.04 and 24.04
-> machine and confirm they complete. (Optional, recommended by the QNX
+> Verified: QEMU 8.2.2 (`QEMU emulator version 8.2.2 (Debian
+> 1:8.2.2+ds-0ubuntu1.20)`) on Ubuntu 24.04.5, packages `qemu-system-x86`,
+> `qemu-utils`, `qemu-block-extra`. TODO-verify: the full `apt` lines
+> above were not run verbatim on this machine (`qemu-user`, `libvirt`,
+> `libguestfs-tools`, `bridge-utils` are not installed here), so treat
+> them as the QNX-docs install path. (Optional, recommended by the QNX
 > docs: upgrade to QEMU 10 by building from source.)
 
 ### 0.4 This repo
 
 ```sh
-git clone <repo-url> qnx-buildfile-studio
+git clone https://github.com/backburner036-prog/qnx-buildfile-studio
 cd qnx-buildfile-studio
 npm install
 ```
 
-**Expected result:** `npm install` completes with no errors. The web app
-itself needs no QNX software: the parser and validator run 100% client-side
-in the browser.
-
-> TODO-verify: the public repo URL (the repo is created during the
-> submission period). Do not use a placeholder URL as if it were live.
+**Expected result:** `npm install` completes with no errors (68 packages,
+29 Nov 2026). The web app itself needs no QNX software: the parser and
+validator run 100% client-side in the browser. The repo URL above is live
+— verified with `git ls-remote` on 6 Dec 2026 (HEAD `74e3508`).
 
 [screenshot: QNX Software Center showing SDP 8.0 installed]
 
@@ -107,18 +120,23 @@ We will use the sample that ships with the repo,
 
 [+script] init = {
     display_msg "QNX Buildfile Studio — minimal boot"
-    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
-    devc-con -n4
+    procmgr_symlink ../../proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    /proc/boot/devc-con -n4
+    /proc/boot/devc-ser8250
     waitfor /dev/con1
     reopen /dev/con1
     display_msg "Boot complete."
+    /proc/boot/sh -c "echo BOOT-OK > /dev/ser1"
 }
 
-libc.so.1
-libm.so.2
+libc.so.6
+libm.so.3
+ldqnx-64.so.2
 devc-con
 sh
-ls
+libsecpol.so.1
+libgcc_s.so.1
+devc-ser8250
 ```
 
 What the three parts do:
@@ -127,10 +145,19 @@ What the three parts do:
    bootstrap: `startup-x86` starts the hardware, `procnto-smp-instr` is the
    QNX microkernel.
 2. **The `init` script** (`[+script] init = { ... }`) runs at boot: it prints
-   a message, links the C library loader, starts the console driver
-   (`devc-con -n4`), waits for the console, and prints "Boot complete."
-3. **The file list** (`libc.so.1`, `libm.so.2`, `devc-con`, `sh`, `ls`) is
-   what gets copied into the image.
+   a message, links the C library loader (`ldqnx-64.so.2`), starts the
+   console driver (`/proc/boot/devc-con -n4`) and the serial driver
+   (`/proc/boot/devc-ser8250`), waits for the console, reopens it, prints
+   "Boot complete." on the console, and writes `BOOT-OK` to the serial
+   port — that last line is the proof, on the serial console, that the
+   script ran to the end.
+3. **The file list** (`libc.so.6`, `libm.so.3`, `ldqnx-64.so.2`,
+   `devc-con`, `sh`, `libsecpol.so.1`, `libgcc_s.so.1`, `devc-ser8250`) is
+   what gets copied into the image. Note the sonames: SDP 8.0 uses
+   `libc.so.6` / `libm.so.3` — the QNX 6/7 sonames `libc.so.1` /
+   `libm.so.2` do not exist in the SDP 8.0 target tree, and `mkifs` fails
+   with `Host file 'libc.so.1' not available` if you use them. `ls` is
+   not in the SDP 8.0 target tree either, so it is not in the list.
 
 Two grammar rules that trip up every beginner — keep them in mind, because
 the validator in step 2 checks them:
@@ -141,13 +168,23 @@ the validator in step 2 checks them:
   (`+script`, `+compress`); value attributes take `=` (`uid=`, `perms=`,
   `type=`). Never mix the two forms.
 
+Three gotchas in the `init` script, all found the hard way while
+boot-testing this sample (6 Dec 2026):
+
+- **Use absolute paths for boot commands.** The boot script's `PATH` does
+  not include `/proc/boot`, so a bare `devc-con -n4` fails to spawn.
+  Write `/proc/boot/devc-con -n4`.
+- **Don't drop the `waitfor`.** `devc-con` starts asynchronously; `waitfor
+  /dev/con1` is what synchronises on it before `reopen`.
+- **`/dev/ser1` only exists after `devc-ser8250` starts.** Anything that
+  writes to the serial port must come after that line.
+
 **Try it:** copy `samples/minimal.build` to `my-first.build` and change the
 first `display_msg` string to your own name. That is your buildfile now.
 
-> TODO-verify: the commands inside the `init` script block follow the
-> canonical QNX sample buildfile form, but re-check them against the QNX
-> docs during setup — the *structure* is verified, the exact init commands
-> are not yet boot-tested.
+> VERIFIED 6 Dec 2026: the `init` commands above are boot-tested — the
+> image built from this exact sample boots in QEMU and prints `BOOT-OK`
+> on the serial console (see step 4).
 
 [screenshot: samples/minimal.build open in the Studio editor]
 
@@ -162,13 +199,13 @@ npm run dev
 ```
 
 **Expected result:** the dev server starts and the app opens at
-<http://localhost:5173>. Paste the contents of `my-first.build` into the
-editor.
+<http://localhost:5173> (verified: HTTP 200, 6 Dec 2026). Paste the
+contents of `my-first.build` into the editor.
 
 The parser and validator run entirely in your browser — no SDP, no server.
 Every problem is reported with a line number, what is wrong, why it is
-wrong, and how to fix it. The first ten rules are live today (rules 11–25+
-land 6–7 Dec):
+wrong, and how to fix it. All 26 rules are live today (R01–R10 from the
+first wave, R11–R26 added 4–6 Dec, validator track T2-A):
 
 | Rule | What it catches | Severity |
 |------|----------------|----------|
@@ -182,6 +219,22 @@ land 6–7 Dec):
 | R08 | Backslash line continuation | error |
 | R09 | Empty brackets `[]` | error |
 | R10 | Same attribute twice in one group with different values | error |
+| R11 | `uid=` is not `*` and not a number in the 0–4294967295 range | error |
+| R12 | `gid=` is not `*` and not a number in the 0–4294967295 range | error |
+| R13 | `perms=` is not a valid octal mode | error |
+| R14 | `type=` is not one of `link`, `fifo`, `file`, `dir` | error |
+| R15 | `{ ... }` inline block never closed by a `}` | error |
+| R16 | The buildfile contains no files at all | error |
+| R17 | `+script` on a line of its own (attribute with no file after it) | warning |
+| R18 | The same target path listed twice | error |
+| R19 | A `+script` inline block with no commands in it | error |
+| R20 | Mapped spec with an empty host path (`target=`) | error |
+| R21 | Mapped spec with an empty target path (`= host`) | error |
+| R22 | `type=link` without a `target=host` mapping | error |
+| R23 | `virtual=` names an unknown CPU type or bootfile | error |
+| R24 | No boot image block anywhere in the buildfile | warning |
+| R25 | More than one boot image block | error |
+| R26 | Attributes on a line of their own with no file after them | warning |
 
 ### Worked example — break it, then fix it
 
@@ -195,27 +248,34 @@ Paste this broken version into the editor:
 [type=] sh
 ```
 
-**Expected result:** three errors, one per line:
+**Expected result:** four diagnostics — three errors and one warning:
 
 1. **Line 1, R01** — "Multiple attribute groups on one line".
    **Fix:** merge into one group: `[uid=5 gid=5] libc.so.1`.
-2. **Line 2, R03** — "Boolean attribute "script" must not have a value".
+2. **Line 1, R24** — "No boot image block found" (warning). The broken
+   snippet has no `boot` block at all.
+   **Fix:** add a `boot` block like the one in step 1.
+3. **Line 2, R03** — "Boolean attribute "script" must not have a value".
    **Fix:** `[+script] init = { ... }` with no `=x`.
-3. **Line 5, R04** — "Attribute "type=" has no value".
+4. **Line 5, R04** — "Attribute "type=" has no value".
    **Fix:** give it a value (`[type=link] sh`) or remove the attribute.
 
 (Note: `type= sh` without brackets would *not* trigger R04 — the parser
 reads it as a `target=host` file mapping, not an attribute. Attributes only
 exist inside `[...]`.)
 
-Fix all three and the diagnostic list goes empty. That is the whole loop:
+Fix the three errors and the diagnostic list goes down to just the R24
+warning; add a `boot` block and it goes empty. That is the whole loop:
 edit, read the plain-language fix, edit again — instead of guessing why
-`mkifs` failed.
+`mkifs` failed. (The four-diagnostic result above was run against the
+validator on 6 Dec 2026 — an earlier draft of this codelab said three
+errors, before R24 existed.)
 
-> TODO-verify: the exact diagnostic wording shown in the UI once the editor
-> UI (track T3) is built. The rule IDs, messages and fixes above are copied
-> from `src/validator/rules.ts` as implemented — the *UI presentation* of
-> them is not yet built.
+> Note: the rule IDs, messages and fixes above are copied from
+> `src/validator/rules.ts` as implemented (verified in source, 6 Dec 2026).
+> The editor UI that presents them (track T3) is built and merged; the
+> exact rendered wording in the browser was not screenshot-verified for
+> this document.
 
 [screenshot: editor showing the three R01/R03/R04 errors with fixes]
 [screenshot: same buildfile after fixing, diagnostics list empty]
@@ -233,11 +293,20 @@ source ~/qnx800/qnxsdp-env.sh
 node scripts/qnx-build.mjs --check
 ```
 
-**Expected result:** the script prints the `mkifs` path it found plus the
-values of `QNX_TARGET`, `PROCESSOR`, and `MKIFS_PATH`, and ends with
-`Environment OK: mkifs is available.` If the SDP is not installed it instead
-prints setup instructions and exits non-zero — that is the script working
-as designed, not a crash.
+**Expected result** (real output, 6 Dec 2026 — exit 0):
+
+```text
+mkifs: /home/hatch/qnx800/host/linux/x86_64/usr/bin/mkifs
+QNX_TARGET: /home/hatch/qnx800/target/qnx
+PROCESSOR: (not set)
+MKIFS_PATH: (not set)
+Environment OK: mkifs is available.
+```
+
+`PROCESSOR` and `MKIFS_PATH` show `(not set)` after sourcing
+`qnxsdp-env.sh` on this machine — that is normal; `mkifs` still works.
+If the SDP is not installed the script instead prints setup instructions
+and exits non-zero — that is the script working as designed, not a crash.
 
 Then build your image:
 
@@ -245,16 +314,21 @@ Then build your image:
 node scripts/qnx-build.mjs my-first.build my-first.ifs
 ```
 
-**Expected result:** `mkifs` runs and the script ends with
-`Done: my-first.ifs`. In the Studio UI this same step is the one-click
-Build button, which shows the `mkifs` log live and offers the finished
-`.ifs` for download.
+**Expected result** (real output, 6 Dec 2026 — exit 0):
 
-> TODO-verify: the whole of step 3. The SDP is not installed on this
-> machine, so `--check`, the `QNX_TARGET`/`PROCESSOR`/`MKIFS_PATH` values,
-> the `mkifs` output, and the `Done: my-first.ifs` line have **not** been
-> run live. Do not paste real-looking `mkifs` output here until it has been
-> captured from a real run.
+```text
+Building my-first.build -> /tmp/my-first.ifs ...
+Done: /tmp/my-first.ifs
+Boot it in QEMU: qemu-system-x86_64 -cpu max -smp 1 -display none -kernel /tmp/my-first.ifs -serial stdio
+```
+
+The image was 2,891,844 bytes. In the Studio UI this same step is the
+one-click Build button, which shows the `mkifs` log live and offers the
+finished `.ifs` for download.
+
+> VERIFIED 6 Dec 2026: the whole of step 3 was run live — `--check`, the
+> `QNX_TARGET`/`PROCESSOR`/`MKIFS_PATH` values, the `mkifs` output, and
+> the `Done: my-first.ifs` line above are real output from a real run.
 
 ### How `mkifs` finds your files
 
@@ -274,7 +348,8 @@ directories, e.g.
 with `mkifs -r <rootdir>`, or per group with the `[search=...]` attribute.
 `QNX_TARGET` itself is the target root tree inside the SDP install and is
 normally set by sourcing `qnxsdp-env.sh` — check its real value with
-`echo $QNX_TARGET` after sourcing; do not assume it.
+`echo $QNX_TARGET` after sourcing; do not assume it. (Verified value on
+this machine: `/home/hatch/qnx800/target/qnx`.)
 
 [screenshot: Studio Build panel showing the mkifs log and a successful build]
 
@@ -285,28 +360,46 @@ normally set by sourcing `qnxsdp-env.sh` — check its real value with
 Boot the image you just built:
 
 ```sh
-qemu-system-x86_64 -cpu max -smp 1 -display none -kernel my-first.ifs -serial stdio
+qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none -kernel my-first.ifs -serial stdio
 ```
 
-**Expected result:** QEMU starts, the serial console shows the boot
-messages, and you see your `display_msg` text followed by
-`Boot complete.`
+**Expected result** (real serial log, 6 Dec 2026 — the `my-first.build`
+here had its first `display_msg` changed to `"Codelab reader — my first
+boot"`, exactly as step 1 suggests):
+
+```text
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+Warning: LAPIC timer in one-shot mode
+overriding mask for controller 2, vector_base 0
+CPU 0 lapic timer does not support deadline
+Codelab reader — my first boot
+BOOT-OK
+```
+
+Your first `display_msg` appears on the serial console, followed by
+`BOOT-OK` — the marker the init script writes to `/dev/ser1` after
+`reopen`, proving the script ran to the end. Note that "Boot complete."
+does **not** appear on the serial console: it is printed to `/dev/con1`
+(the virtual console) after `reopen`, so `BOOT-OK` on serial is the proof
+you look for, not "Boot complete."
 
 To stop: press `Ctrl+A` then `x` in the serial console.
 
-> TODO-verify: the whole of step 4 — the exact QEMU command line, the boot
-> log, and the `Boot complete.` line have not been run live yet. The command
-> above is the one from the QNX docs for booting a self-built image, and the
-> same command is printed by `scripts/qnx-build.mjs` after a successful
-> build.
+> VERIFIED 6 Dec 2026: the command, the boot log and the `BOOT-OK` line
+> above are from a real run (`/tmp/my-first.ifs`, 2,891,844 bytes, QEMU
+> 8.2.2). The `-m 512` flag matters — the image was built and booted with
+> it.
 
 (For reference: the stock QSTI image boots differently — `source
 qnxsdp-env.sh` in `~/qnx800`, then `mkqnximage --run` from the unpacked
 `~/qnx800/images/qemu/qemu` folder, after running `unpack_qemu_image.sh`.
 Use that path if you want to sanity-check QEMU itself before booting your
-own image.)
+own image. The stock QEMU image was unpacked and verified booting in this
+project on 5 Dec 2026.)
 
-[screenshot: QEMU serial console showing "Boot complete."]
+[screenshot: QEMU serial console showing "BOOT-OK".]
 
 ---
 
@@ -315,17 +408,21 @@ own image.)
 | Symptom | Likely cause | What to do |
 |---------|--------------|-----------|
 | `mkifs` not found / "SDP was not found on this machine" | SDP not installed, or the environment not sourced | Install SDP 8.0 (step 0.2), then `source ~/qnx800/qnxsdp-env.sh` before building |
-| Build fails: file not found | `mkifs` cannot see a file in your buildfile | Check spelling/path; set `MKIFS_PATH`, use `mkifs -r <rootdir>`, or add `[search=...]` (see step 3) |
+| Build fails: `Host file 'libc.so.1' not available` | QNX 6/7 sonames do not exist in SDP 8.0 | Use `libc.so.6` / `libm.so.3` (step 1) |
+| Build fails: file not found | `mkifs` cannot see a file in your buildfile | Check spelling/path; set `MKIFS_PATH`, use `mkifs -r <rootdir>`, or add `[search=...]` (see step 3). `ls` is not in the SDP 8.0 target tree — remove it from the file list |
+| `mkifs` fails with a licence error (exit 129) | `mkifs` looks for the licence in `$HOME/.qnx/license/`, not where it was activated | Copy the activated licence file into `$HOME/.qnx/license/` |
+| Init commands fail to spawn | The boot script's `PATH` does not include `/proc/boot` | Use absolute paths: `/proc/boot/devc-con -n4` (step 1) |
+| Nothing appears on `/dev/ser1` | `/dev/ser1` only exists after `devc-ser8250` starts | Start `/proc/boot/devc-ser8250` before anything writes to `/dev/ser1` |
 | Validator flags R01/R03/R04/R06 | Bracket or attribute syntax mistake | Apply the fix the diagnostic suggests (step 2) — these are the four most common beginner errors |
 | Validator flags R07 | Host file missing | The file really is not where the buildfile says it is; fix the path or the search path |
-| QEMU exits immediately / no output | Wrong image, wrong CPU flags, or QEMU not installed | Re-check the step 4 command; boot the stock QSTI image first to prove QEMU works |
+| Validator flags R24 | No `boot` block in the buildfile | Add a `[virtual=...] boot = { ... }` block (step 1) |
+| QEMU exits immediately / no output | Wrong image, wrong CPU flags, or QEMU not installed | Re-check the step 4 command; boot the stock QSTI image first to prove QEMU works (not observed live in this project — generic advice) |
 | Image boots but no console output | Console driver not started in the init script | Check the `[+script] init` block starts `devc-con` and waits for `/dev/con1` (see step 1) |
 
-> TODO-verify: every row above that depends on a live `mkifs`/QEMU run
-> (all except the validator rows, which follow directly from the implemented
-> rules R01–R10). The table is a starting point for the final pass in W4,
-> to be corrected against real failures seen during the 10 Dec end-to-end
-> test.
+> VERIFIED 6 Dec 2026: every row except the QEMU-exits-immediately row
+> comes from a failure actually seen during this project's setup
+> (rounds 9–15) or from the validator as implemented (R01–R26). The
+> table was corrected against those real failures for the final pass.
 
 ---
 
@@ -333,11 +430,13 @@ own image.)
 
 - Try the other samples in `samples/`: `networking.build` and
   `script-demo.build` — validate each one, then build and boot it.
+  (Only `minimal.build` is boot-verified so far; the other two have not
+  been built or booted in this project yet.)
 - Break a buildfile on purpose (add a second bracket group, a typo'd
   attribute, a `#` with no space) and watch the validator catch it.
 - When you are comfortable, write a buildfile from scratch for your own
-  project — the validator's 25+ rules are there to catch the mistakes
-  before `mkifs` does.
+  project — the validator's 26 rules (R01–R26) are there to catch the
+  mistakes before `mkifs` does.
 
 ---
 
@@ -349,6 +448,8 @@ own image.)
   packages for Ubuntu 22.04/24.04, `unpack_qemu_image.sh`,
   `mkqnximage --run`, and the `qemu-system-x86_64 ... -kernel image.ifs`
   command for self-built images.
-- This repo: `samples/minimal.build`, `src/validator/rules.ts` (R01–R10),
+- This repo: `samples/minimal.build`, `src/validator/rules.ts` (R01–R26),
   `scripts/qnx-build.mjs`, and the project brief
   (`qnx-buildfile-studio-brief.md` §11b–§11c).
+- Verified outputs in this document were captured 6 Dec 2026 from live
+  runs on QNX SDP 8.0 + QEMU 8.2.2 (Ubuntu 24.04.5).
