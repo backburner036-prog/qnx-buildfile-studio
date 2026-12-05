@@ -457,7 +457,8 @@ budget 16.0 MB — "OK: estimated image size fits the flash budget."
 Load the JSON in the Studio (Build panel → Load analysis JSON) to see
 the per-file breakdown and change the budget; over budget is a warning,
 not an error. The compressed size is a **gzip estimate**, not mkifs
-compression — it only applies to `+compress` entries.
+compression — it only applies to `+compress` entries. Files larger than
+64 MB are skipped by the gzip estimate.
 
 **3. ELF CPU check (R28).** The same analysis reads each binary's ELF
 header (`e_machine`) and flags anything not built for x86-64 — the QEMU

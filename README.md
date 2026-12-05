@@ -81,7 +81,7 @@ and wrong-CPU binaries as R28; over-budget is a warning, not an error.
 Load `analysis.json` in the web app (Build panel → Load analysis JSON)
 to see the breakdown there. The compressed size is a gzip estimate, not
 mkifs compression — the real `.ifs` for `minimal.build` is 2.891.844 byte
-vs a 2,5 MB raw total.
+vs a 2,5 MB raw total. Files larger than 64 MB are skipped by the gzip estimate.
 
 ## Project structure
 
