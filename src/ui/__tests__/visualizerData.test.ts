@@ -95,7 +95,7 @@ describe('buildImageTree', () => {
 
   it('builds the tree for the minimal sample: boot + init bootstrap', () => {
     const tree = buildImageTree(parseBuildfile(minimalBuild));
-    expect(tree.summary.total).toBe(7);
+    expect(tree.summary.total).toBe(10);
     expect(tree.bootstrap.map((e) => e.targetPath)).toEqual([
       'boot',
       'init',

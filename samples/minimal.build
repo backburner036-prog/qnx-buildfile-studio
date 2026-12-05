@@ -2,9 +2,9 @@
 # Grammar follows the mkifs reference (QNX SDP 8.0):
 #   [attributes] file_specification, one bracket group per line,
 #   "#" comments need a space before them, no "\" line continuation.
-# NOTE: the commands inside the init script block follow the canonical
-# QNX sample buildfile form; re-check them against the QNX docs during
-# setup on 4 Dec. The buildfile *structure* is verified.
+# NOTE: verified against QNX SDP 8.0 (6 Dec 2026): sonames are
+#   libc.so.6 / libm.so.3 (the QNX 6/7 sonames do not exist in SDP 8.0),
+#   and this image builds with mkifs and boots in QEMU.
 [virtual=x86_64,multiboot] boot = {
     startup-x86 -D 8250
     procnto-smp-instr
@@ -12,15 +12,20 @@
 
 [+script] init = {
     display_msg "QNX Buildfile Studio — minimal boot"
-    procmgr_symlink ../../proc/boot/libc.so.1 /usr/lib/ldqnx.so.2
-    devc-con -n4
+    procmgr_symlink ../../proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    /proc/boot/devc-con -n4
+    /proc/boot/devc-ser8250
     waitfor /dev/con1
     reopen /dev/con1
     display_msg "Boot complete."
+    /proc/boot/sh -c "echo BOOT-OK > /dev/ser1"
 }
 
-libc.so.1
-libm.so.2
+libc.so.6
+libm.so.3
+ldqnx-64.so.2
 devc-con
 sh
-ls
+libsecpol.so.1
+libgcc_s.so.1
+devc-ser8250

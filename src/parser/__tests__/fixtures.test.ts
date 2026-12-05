@@ -11,7 +11,7 @@ import inlineScriptBuild from './fixtures/inline-script.build?raw';
 describe('fixture: samples/minimal.build', () => {
   it('parses boot + init blocks and plain paths with correct AST', () => {
     const doc = parseBuildfile(minimalBuild);
-    expect(doc.lines).toHaveLength(16);
+    expect(doc.lines).toHaveLength(19);
 
     const boot = doc.lines[7];
     expect(boot.line).toBe(8);
@@ -41,7 +41,16 @@ describe('fixture: samples/minimal.build', () => {
     expect(init.fileSpec?.inlineContents).toContain('waitfor /dev/con1');
 
     const paths = doc.lines.slice(11).map((l) => l.fileSpec?.targetPath);
-    expect(paths).toEqual(['libc.so.1', 'libm.so.2', 'devc-con', 'sh', 'ls']);
+    expect(paths).toEqual([
+      'libc.so.6',
+      'libm.so.3',
+      'ldqnx-64.so.2',
+      'devc-con',
+      'sh',
+      'libsecpol.so.1',
+      'libgcc_s.so.1',
+      'devc-ser8250',
+    ]);
     for (const l of doc.lines.slice(11)) {
       expect(l.fileSpec?.kind).toBe('path');
     }
