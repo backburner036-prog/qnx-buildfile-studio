@@ -3,13 +3,13 @@
 > **Status: VERIFIED 6 Dec 2026** — steps 1–4 below were run live on QNX
 > SDP 8.0 (Ubuntu 24.04.5, QEMU 8.2.2) and the real output is pasted in.
 > The parser and validator (steps 1–2) work in the browser with no QNX
-> software installed. One note is still marked **TODO-verify**: the exact
-> myQNX licence page flow (step 0.1 — the licence itself is already
-> deployed for this project). The full QEMU `apt` lines for Ubuntu 24.04
-> (step 0.3) were run verbatim and verified 6 Dec 2026 — see the note
-> there.
-> Everything else in this document was run live; do not treat a
-> `TODO-verify` note as confirmed until someone runs it.
+> software installed. The myQNX licence page flow (step 0.1) was checked
+> live in a browser on 6 Dec 2026 — see the limitation note there (the
+> licence request form itself was not observed). The full QEMU `apt` lines
+> for Ubuntu 24.04 (step 0.3) were run verbatim and verified 6 Dec 2026 —
+> see the note there.
+> Everything else in this document was run live; an unverified note is
+> not confirmed until someone runs it.
 >
 > **Time estimate:** about 90 minutes end to end once the SDP is installed.
 > Measured in this project: ~3.2 GB of `.qpkg` downloads, ~3.5 GB installed
@@ -31,17 +31,67 @@ Studio itself.
 
 ### 0.1 A myQNX account and a free SDP 8.0 licence
 
-1. Go to <https://www.qnx.com/getqnx> and sign in (or create a myQNX
-   account).
-2. Request the free non-commercial licence, then **accept and deploy** it.
-   The licence must show as deployed before `mkifs` will run — `mkifs`
-   checks for a valid QNX licence before it does anything.
+The free non-commercial licence comes from QNX Everywhere. The path below
+was checked live in a browser on 6 Dec 2026 (sign-in used the project's
+existing myQNX account, read-only — nothing was accepted, downloaded,
+bought, or submitted).
 
-> TODO-verify: the exact licence page flow and the deployed-licence
-> confirmation screen. A licence (Serial 911285-10501356, Status: Deployed)
-> already exists for this project — verified deployed 5–6 Dec 2026 — so
-> the steps above are the generic path for a new reader, not a flow that
-> was re-run for this document.
+1. Go to <https://qnx.software/en> and follow the footer link **QNX
+   Everywhere** to
+   <https://qnx.software/en/developers/get-started/qnx-everywhere>
+   ("QNX Everywhere | Empowering Developers"), section **Try QNX Now for
+   Free**.
+2. **STEP 1 — "Login to your myQNX account".** Sign in, or create an
+   account from the **New Member?** form on the login page
+   (<https://www.qnx.com/account/login.html>): First Name, Last Name,
+   Email Address, Password, Confirm Password, Country, State, Submit.
+   The page also has **Register Now** and **Forgotten Password?**.
+3. **STEP 2 — "Complete the QNX Everywhere license form".** Fill in the
+   licence request to start it.
+4. **STEP 3 — "Receive your license".** After the request is processed
+   you get a notification email (allow up to 30 minutes). Then click
+   **GET STARTED**, which takes you to
+   <https://www.qnx.com/products/everywhere/>:
+   - Step 2 there, **"Accept and deploy the license in your myQNX
+     account"**: open the License Manager at
+     <https://www.qnx.com/account/dashboard/> and click **Accept
+     License** — in the manager itself, tick the product's checkbox and
+     pick **Accept Licenses for Selected Products** from the dropdown
+     **Please select an action to perform for selected products**. Then
+     deploy it to yourself: click **Users** on the product, click
+     **Deploy** (labelled **Deploy Selected Products to Users**), enter
+     your own myQNX email, and **Save**. Accept and deploy are separate
+     events — the History Log records them separately.
+   - Step 3, **"Download QNX Software Center and install QNX SDP
+     8.0"**: <https://www.qnx.com/download/group.html?programid=29178>.
+   Allow up to 1 hour for the licence to appear in your profile after
+   the deploy starts.
+
+There is no separate confirmation screen. The confirmation you look for
+is in your myQNX account: a License Manager row with **Status: Deployed**,
+a History Log entry **Deployed**, and an entry under Registered Products
+in your account profile. For this project the licence (Serial
+911285-10501356) shows Status: Deployed, History Log 2026-11-26 10:06:33
+"Licence Accepted" and 10:09:55 "Deployed", End of Sale 31 Dec 2031, End
+of Life 31 Dec 2033, Key Expiry Date: N/A.
+
+> **Do not confuse the licence status with the plan status.** The account
+> profile page shows **Plan Status: Expired** with Plan ID, Plan Type,
+> and Plan Expiry Date all N/A — that is not the licence. The licence
+> itself is Deployed, perpetual, with no key expiry.
+
+> **Limitation, stated honestly:** the licence request form itself was
+> not observed live — this account had already requested the licence, and
+> the page says "Our records indicate that you've already requested our
+> QNX SDP 8.0 (Non-Commercial Use) license." Step 3 above is written from
+> the site's own instruction text ("Complete the QNX Everywhere license
+> form"), not from watching the form. The standalone page
+> <https://www.qnx.com/account/register.html> renders broken (PHP include
+> warnings) but is not the linked flow — account creation goes through
+> the **New Member?** form on the login page.
+
+The licence must show as deployed before `mkifs` will run — `mkifs`
+checks for a valid QNX licence before it does anything.
 
 ### 0.2 QNX Software Center + SDP 8.0
 
