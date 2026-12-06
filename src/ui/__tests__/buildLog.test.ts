@@ -94,7 +94,7 @@ describe('outputIfsName', () => {
 describe('qemuBootCommand', () => {
   it('matches the flags used by scripts/qnx-build.mjs', () => {
     expect(qemuBootCommand('minimal.ifs')).toBe(
-      'qemu-system-x86_64 -cpu max -smp 1 -display none -kernel minimal.ifs -serial stdio',
+      'qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none -kernel minimal.ifs -serial stdio',
     );
   });
 });

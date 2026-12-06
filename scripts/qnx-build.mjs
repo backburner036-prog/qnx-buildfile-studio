@@ -476,7 +476,7 @@ function main() {
   }
   console.log(`Done: ${outFile}`);
   console.log(
-    'Boot it in QEMU: qemu-system-x86_64 -cpu max -smp 1 -display none ' +
+    'Boot it in QEMU: qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none ' +
       `-kernel ${outFile} -serial stdio`,
   );
 }

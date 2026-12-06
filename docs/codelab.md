@@ -3,10 +3,11 @@
 > **Status: VERIFIED 6 Dec 2026** — steps 1–4 below were run live on QNX
 > SDP 8.0 (Ubuntu 24.04.5, QEMU 8.2.2) and the real output is pasted in.
 > The parser and validator (steps 1–2) work in the browser with no QNX
-> software installed. Two notes are still marked **TODO-verify**: the exact
+> software installed. One note is still marked **TODO-verify**: the exact
 > myQNX licence page flow (step 0.1 — the licence itself is already
-> deployed for this project) and the full QEMU `apt` lines (step 0.3 —
-> QEMU 8.2.2 itself is verified, the full lines were not run verbatim).
+> deployed for this project). The full QEMU `apt` lines for Ubuntu 24.04
+> (step 0.3) were run verbatim and verified 6 Dec 2026 — see the note
+> there.
 > Everything else in this document was run live; do not treat a
 > `TODO-verify` note as confirmed until someone runs it.
 >
@@ -78,12 +79,16 @@ those two):
   ```
 
 > Verified: QEMU 8.2.2 (`QEMU emulator version 8.2.2 (Debian
-> 1:8.2.2+ds-0ubuntu1.20)`) on Ubuntu 24.04.5, packages `qemu-system-x86`,
-> `qemu-utils`, `qemu-block-extra`. TODO-verify: the full `apt` lines
-> above were not run verbatim on this machine (`qemu-user`, `libvirt`,
-> `libguestfs-tools`, `bridge-utils` are not installed here), so treat
-> them as the QNX-docs install path. (Optional, recommended by the QNX
-> docs: upgrade to QEMU 10 by building from source.)
+> 1:8.2.2+ds-0ubuntu1.20)`) on Ubuntu 24.04.5. The full Ubuntu 24.04 `apt`
+> line above was run verbatim on this machine 6 Dec 2026 and succeeded
+> (250 `.deb` packages installed). The first attempt failed with `E:
+> Unmet dependencies` because the VM image was half-updated
+> (phased-update skew) — fixed with `sudo apt-get install -y
+> --fix-broken`, then the full line succeeded. If you hit the same
+> error, run the fix-broken command first. The Ubuntu 22.04 line was
+> not run (different OS), so treat it as the QNX-docs install path.
+> (Optional, recommended by the QNX docs: upgrade to QEMU 10 by building
+> from source.)
 
 ### 0.4 This repo
 
@@ -322,11 +327,10 @@ node scripts/qnx-build.mjs my-first.build my-first.ifs
 ```text
 Building my-first.build -> my-first.ifs ...
 Done: my-first.ifs
-Boot it in QEMU: qemu-system-x86_64 -cpu max -smp 1 -display none -kernel my-first.ifs -serial stdio
+Boot it in QEMU: qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none -kernel my-first.ifs -serial stdio
 ```
 
-The image was 2,891,844 bytes. The `Boot it in QEMU` hint the script
-prints omits `-m 512` — add it when you boot, as in step 4. In the Studio UI this same step is the
+The image was 2,891,844 bytes. In the Studio UI this same step is the
 one-click Build button, which shows the `mkifs` log live and offers the
 finished `.ifs` for download.
 
@@ -435,8 +439,8 @@ project on 5 Dec 2026.)
 > Added 6 Dec 2026, after the codelab verification pass. The commands
 > below were run live (see the outputs quoted); the UI wiring and the
 > rules were verified by the project's test suite (188/188 green).
-> The codelab as a whole still needs its re-verification pass before
-> final submit.
+> The codelab as a whole was re-verified end-to-end 6 Dec 2026
+> (11:17–11:44 WIB) and the findings fixed (M1–M5, commit `2bd0cfd`).
 
 The Studio now has three more tools, all verified 6 Dec 2026:
 

@@ -72,7 +72,7 @@ export function outputIfsName(buildfileName: string): string {
 /** QEMU boot command for a built .ifs image (same flags as qnx-build.mjs). */
 export function qemuBootCommand(ifsName: string): string {
   return (
-    'qemu-system-x86_64 -cpu max -smp 1 -display none ' +
+    'qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none ' +
     `-kernel ${ifsName} -serial stdio`
   );
 }
