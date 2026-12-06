@@ -2,11 +2,10 @@
 
 - [`codelab.md`](codelab.md) — "Build your first QNX boot image with Buildfile
   Studio": step-by-step tutorial from zero to a QEMU boot, using the Studio
-  itself (parser + validator + one-click `mkifs` build). **Draft** (wave W1,
-  4 Dec 2026): steps 0–5 are fully written, but every step that needs the QNX
-  SDP or QEMU is marked `TODO-verify` — the SDP is not installed on this
-  machine yet, so no `mkifs`/QEMU output in the codelab has been run live.
-  Final pass in W4 (after the editor UI, visualizer, and build UI land),
-  once the end-to-end `mkifs` + QEMU run on 10 Dec produces real output.
+  itself (parser + validator + one-click `mkifs` build). **Verified end-to-end
+  6 Dec 2026** (re-verification pass 11:17–11:44 WIB; findings M1–M5, §0.1,
+  and §0.3 fixed after it): every step run live — SDP 8.0 installed, `mkifs`
+  build exit 0 (2.891.844 byte), QEMU boot BOOT-OK, validator R01–R28 live.
+  No `TODO-verify` note remains in the codelab.
 - The codelab is the project's Best Codelab bonus entry ($3.500) for the QNX
   Global Hackathon; its URL goes in the Devpost submission form.
