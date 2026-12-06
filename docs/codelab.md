@@ -44,7 +44,8 @@ Studio itself.
 
 ### 0.2 QNX Software Center + SDP 8.0
 
-1. Install the QNX Software Center (~100 MB).
+1. Install the QNX Software Center (~100 MB download; 207 MB installed
+   on this machine, measured 6 Dec 2026).
 2. From it, install **QNX SDP 8.0**. In this project the install landed in
    `~/qnx800`, ~3.5 GB, 185 packages (QNX Software Center 2.0.4,
    baseline `com.qnx.qnx800`, installed offline from 204 `.qpkg` files).
@@ -92,8 +93,8 @@ cd qnx-buildfile-studio
 npm install
 ```
 
-**Expected result:** `npm install` completes with no errors (68 packages,
-29 Nov 2026). The web app itself needs no QNX software: the parser and
+**Expected result:** `npm install` completes with no errors (135 packages,
+6 Dec 2026 — non-root entries in `package-lock.json`). The web app itself needs no QNX software: the parser and
 validator run 100% client-side in the browser. The repo URL above is live
 — verified with `git ls-remote` on 6 Dec 2026 (HEAD `74e3508`).
 
@@ -204,8 +205,8 @@ contents of `my-first.build` into the editor.
 
 The parser and validator run entirely in your browser — no SDP, no server.
 Every problem is reported with a line number, what is wrong, why it is
-wrong, and how to fix it. All 26 rules are live today (R01–R10 from the
-first wave, R11–R26 added 4–6 Dec, validator track T2-A):
+wrong, and how to fix it. All 28 rules are live today (R01–R10 from the
+first wave, R11–R26 added 4–6 Dec, R27–R28 added 6 Dec, validator track T2-A):
 
 | Rule | What it catches | Severity |
 |------|----------------|----------|
@@ -235,6 +236,8 @@ first wave, R11–R26 added 4–6 Dec, validator track T2-A):
 | R24 | No boot image block anywhere in the buildfile | warning |
 | R25 | More than one boot image block | error |
 | R26 | Attributes on a line of their own with no file after them | warning |
+| R27 | Spaces around `=` in an attribute group, e.g. `[uid = 5]` | error |
+| R28 | Binary built for the wrong CPU (ELF `e_machine` ≠ 62/x86-64; needs a file resolver, skipped in the browser) | error |
 
 ### Worked example — break it, then fix it
 
@@ -317,12 +320,13 @@ node scripts/qnx-build.mjs my-first.build my-first.ifs
 **Expected result** (real output, 6 Dec 2026 — exit 0):
 
 ```text
-Building my-first.build -> /tmp/my-first.ifs ...
-Done: /tmp/my-first.ifs
-Boot it in QEMU: qemu-system-x86_64 -cpu max -smp 1 -display none -kernel /tmp/my-first.ifs -serial stdio
+Building my-first.build -> my-first.ifs ...
+Done: my-first.ifs
+Boot it in QEMU: qemu-system-x86_64 -cpu max -smp 1 -display none -kernel my-first.ifs -serial stdio
 ```
 
-The image was 2,891,844 bytes. In the Studio UI this same step is the
+The image was 2,891,844 bytes. The `Boot it in QEMU` hint the script
+prints omits `-m 512` — add it when you boot, as in step 4. In the Studio UI this same step is the
 one-click Build button, which shows the `mkifs` log live and offers the
 finished `.ifs` for download.
 
@@ -394,7 +398,7 @@ To stop: press `Ctrl+A` then `x` in the serial console.
 
 (For reference: the stock QSTI image boots differently — `source
 qnxsdp-env.sh` in `~/qnx800`, then `mkqnximage --run` from the unpacked
-`~/qnx800/images/qemu/qemu` folder, after running `unpack_qemu_image.sh`.
+`~/workspace/qemu-qpkg/images/qemu/qemu` folder, after running `unpack_qemu_image.sh`.
 Use that path if you want to sanity-check QEMU itself before booting your
 own image. The stock QEMU image was unpacked and verified booting in this
 project on 5 Dec 2026.)
@@ -421,7 +425,7 @@ project on 5 Dec 2026.)
 
 > VERIFIED 6 Dec 2026: every row except the QEMU-exits-immediately row
 > comes from a failure actually seen during this project's setup
-> (rounds 9–15) or from the validator as implemented (R01–R26). The
+> (rounds 9–15) or from the validator as implemented (R01–R28). The
 > table was corrected against those real failures for the final pass.
 
 ---
@@ -481,7 +485,7 @@ error in the diagnostics list, and a missing host file as R07.
 - Break a buildfile on purpose (add a second bracket group, a typo'd
   attribute, a `#` with no space) and watch the validator catch it.
 - When you are comfortable, write a buildfile from scratch for your own
-  project — the validator's 26 rules (R01–R26) are there to catch the
+  project — the validator's 28 rules (R01–R28) are there to catch the
   mistakes before `mkifs` does.
 
 ---
@@ -494,7 +498,7 @@ error in the diagnostics list, and a missing host file as R07.
   packages for Ubuntu 22.04/24.04, `unpack_qemu_image.sh`,
   `mkqnximage --run`, and the `qemu-system-x86_64 ... -kernel image.ifs`
   command for self-built images.
-- This repo: `samples/minimal.build`, `src/validator/rules.ts` (R01–R26),
+- This repo: `samples/minimal.build`, `src/validator/rules.ts` (R01–R28),
   `scripts/qnx-build.mjs`, and the project brief
   (`qnx-buildfile-studio-brief.md` §11b–§11c).
 - Verified outputs in this document were captured 6 Dec 2026 from live
