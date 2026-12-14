@@ -46,7 +46,7 @@ export function DiagnosticsPanel({
         </p>
       )}
       <ul style={{ listStyle: 'none', padding: 0 }}>
-        {diagnostics.map((d) => {
+        {diagnostics.map((d, index) => {
           const body = (
             <>
               <strong>
@@ -59,7 +59,14 @@ export function DiagnosticsPanel({
           );
           return (
             <li
-              key={`${d.ruleId}-${d.line}-${d.message}`}
+              // The index suffix matters: the validator can emit two
+              // diagnostics with identical ruleId+line+message (e.g. two
+              // R04 'Attribute "=" has no value' from "[uid = 5] [gid = 6]").
+              // Duplicate keys make React leave ghost rows behind when the
+              // list shrinks (seen after Fix all: header said 0 errors, the
+              // list still showed the old R04s). Rows are stateless, so an
+              // index suffix is safe and guarantees unique keys.
+              key={`${d.ruleId}-${d.line}-${d.message}-${index}`}
               style={{
                 borderLeft: `4px solid ${d.severity === 'error' ? '#dc2626' : '#d97706'}`,
                 padding: '4px 8px',
