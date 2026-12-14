@@ -316,7 +316,11 @@ Paste this broken version into the editor:
 3. **Line 2, R03** — "Boolean attribute "script" must not have a value".
    **Fix:** `[+script] init = { ... }` with no `=x`.
 4. **Line 5, R04** — "Attribute "type=" has no value".
-   **Fix:** give it a value (`[type=link] sh`) or remove the attribute.
+   **Fix:** give it a value *and* a mapping: `[type=link] sh=/bin/sh`.
+   `[type=link] sh` on its own would just trade R04 for R22 — a link
+   needs a `target=host` mapping, and `sh=/bin/sh` is that mapping.
+   (Dropping the attribute group and writing plain `sh=/bin/sh` works
+   too.)
 
 (Note: `type= sh` without brackets would *not* trigger R04 — the parser
 reads it as a `target=host` file mapping, not an attribute. Attributes only
