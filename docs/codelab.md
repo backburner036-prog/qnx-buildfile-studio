@@ -153,7 +153,7 @@ npm install
 validator run 100% client-side in the browser. The repo URL above is live
 — verified with `git ls-remote` on 6 Dec 2026 (HEAD `74e3508`).
 
-[screenshot: QNX Software Center showing SDP 8.0 installed]
+![QNX SDP 8.0 installed at ~/qnx800: sourcing qnxsdp-env.sh puts mkifs on the PATH](images/step0-sdp-installed.png)
 
 ---
 
@@ -242,7 +242,7 @@ first `display_msg` string to your own name. That is your buildfile now.
 > image built from this exact sample boots in QEMU and prints `BOOT-OK`
 > on the serial console (see step 4).
 
-[screenshot: samples/minimal.build open in the Studio editor]
+![samples/minimal.build open in the Buildfile Studio editor, with zero diagnostics](images/step1-minimal-editor.png)
 
 ---
 
@@ -335,8 +335,9 @@ errors, before R24 existed.)
 > exact rendered wording in the browser was not screenshot-verified for
 > this document.
 
-[screenshot: editor showing the three R01/R03/R04 errors with fixes]
-[screenshot: same buildfile after fixing, diagnostics list empty]
+![The broken worked example in the editor: three errors (R01, R03, R04) and one warning (R24), each with a plain-language fix](images/step2-broken-errors.png)
+
+![The same buildfile after fixing: the diagnostics list is empty](images/step2-fixed-clean.png)
 
 ---
 
@@ -411,7 +412,7 @@ normally set by sourcing `qnxsdp-env.sh` — check its real value with
 `echo $QNX_TARGET` after sourcing; do not assume it. (Verified value on
 this machine: `/home/hatch/qnx800/target/qnx`.)
 
-[screenshot: Studio Build panel showing the mkifs log and a successful build]
+![Terminal: the companion script checks the SDP environment and builds my-first.ifs with the real mkifs](images/step3-companion-build.png)
 
 ---
 
@@ -459,7 +460,7 @@ Use that path if you want to sanity-check QEMU itself before booting your
 own image. The stock QEMU image was unpacked and verified booting in this
 project on 5 Dec 2026.)
 
-[screenshot: QEMU serial console showing "BOOT-OK".]
+![QEMU serial console: the image boots and prints BOOT-OK](images/step4-qemu-boot-ok.png)
 
 ---
 
