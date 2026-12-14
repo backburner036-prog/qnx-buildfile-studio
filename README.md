@@ -25,8 +25,10 @@ Write, validate and visualize QNX buildfiles — and build them for QEMU with `m
 - **ELF CPU check:** the same analysis flags binaries built for the
   wrong CPU (R28) — the QEMU target is x86-64 (e_machine 62).
 - Visualize what goes into your boot image: files, permissions, owners.
-- One-click build with `mkifs` (needs QNX SDP 8.0 on the machine) and boot
-  the image in QEMU.
+- Build and boot via the companion script: `node scripts/qnx-build.mjs`
+  runs `mkifs` (needs QNX SDP 8.0 on the machine) and prints the QEMU
+  boot command. The web app itself writes, validates and visualizes — it
+  has no backend and cannot run `mkifs` in the browser.
 - Template library: minimal boot, boot + networking, script demo,
   driver example.
 
@@ -80,8 +82,8 @@ ELF CPU (`e_machine`) of each binary. Missing files are reported as R07
 and wrong-CPU binaries as R28; over-budget is a warning, not an error.
 Load `analysis.json` in the web app (Build panel → Load analysis JSON)
 to see the breakdown there. The compressed size is a gzip estimate, not
-mkifs compression — the real `.ifs` for `minimal.build` is 2.891.844 byte
-vs a 2,5 MB raw total. Files larger than 64 MB are skipped by the gzip estimate.
+mkifs compression — the real `.ifs` for `minimal.build` is 2,891,844 bytes
+vs a 2.5 MB raw total. Files larger than 64 MB are skipped by the gzip estimate.
 
 ## Project structure
 
@@ -98,10 +100,10 @@ docs/          codelab / tutorial (VERIFIED 6 Dec 2026)
 
 | Sample | Build (`mkifs`) | Boot (QEMU `-kernel`) |
 |---|---|---|
-| `minimal.build` | exit 0, 2.891.844 byte | `BOOT-OK` ✅ |
-| `script-demo.build` | exit 0, 2.891.844 byte | `BOOT-OK` ✅ |
-| `networking.build` | exit 0, 14.541.640 byte | `BOOT-OK`, but vtnet0 does **not** come up — `pci-server` never creates `/dev/pci` under `-kernel` (multiboot) boot, so virtio devices are never enumerated |
-| `driver.build` | exit 0, 14.209.812 byte | `BOOT-OK`, same vtnet0 limitation as `networking.build` |
+| `minimal.build` | exit 0, 2,891,844 bytes | `BOOT-OK` ✅ |
+| `script-demo.build` | exit 0, 2,891,844 bytes | `BOOT-OK` ✅ |
+| `networking.build` | exit 0, 14,541,640 bytes | `BOOT-OK`, but vtnet0 does **not** come up — `pci-server` never creates `/dev/pci` under `-kernel` (multiboot) boot, so virtio devices are never enumerated |
+| `driver.build` | exit 0, 14,209,812 bytes | `BOOT-OK`, same vtnet0 limitation as `networking.build` |
 
 Boot QEMU with `-device virtio-net-pci,netdev=n0 -netdev user,id=n0
 -device virtio-rng-pci` for the networking/driver samples (the devices

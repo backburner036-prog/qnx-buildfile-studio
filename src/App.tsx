@@ -22,12 +22,12 @@ export default function App() {
   const [source, setSource] = useState(minimalBuild);
   const [buildfileName, setBuildfileName] = useState('minimal.build');
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
-  // No backend in the browser: builds run through scripts/qnx-build.mjs
-  // on a machine with SDP installed. On this machine SDP is not
-  // installed yet, so the honest state is `no-sdp` until then.
+  // No backend in the browser: the Build button cannot run mkifs here.
+  // Builds run through scripts/qnx-build.mjs on a machine with the SDP
+  // installed, so the panel honestly reports `no-sdp`.
   const [buildStatus, setBuildStatus] = useState<BuildStatus>('no-sdp');
   const [buildLog, setBuildLog] = useState<string[]>([
-    'mkifs tidak ditemukan — SDP 8.0 belum terinstal di mesin ini.',
+    'mkifs not found — SDP 8.0 is not installed on this machine.',
   ]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -84,12 +84,12 @@ export default function App() {
     // Reached only when the panel enables the button (never while
     // `no-sdp`); kept honest: re-check and report the missing SDP.
     setBuildStatus('checking');
-    setBuildLog((log) => [...log, 'Memeriksa mkifs...']);
+    setBuildLog((log) => [...log, 'Checking for mkifs...']);
     window.setTimeout(() => {
       setBuildStatus('no-sdp');
       setBuildLog((log) => [
         ...log,
-        'mkifs tidak ditemukan — pasang SDP 8.0 dulu (lihat langkah di atas).',
+        'mkifs not found — install SDP 8.0 first (see the steps above).',
       ]);
     }, 300);
   };
@@ -163,9 +163,10 @@ export default function App() {
       <footer>
         <p>
           QNX Global Hackathon, Developer Tooling &amp; Host Tools. Parser +
-          validator 28 aturan (termasuk auto-fix R01/R06/R27, cek CPU ELF
-          R28, dan analisis image via --analyze), visualizer, template,
-          one-click build via mkifs (butuh SDP 8.0 terinstal).
+          28-rule validator (auto-fix R01/R06/R27, ELF CPU check R28, image
+          analysis via --analyze), visualizer and templates in the browser;
+          building and booting run through the companion script
+          scripts/qnx-build.mjs on a machine with QNX SDP 8.0 installed.
         </p>
       </footer>
     </main>

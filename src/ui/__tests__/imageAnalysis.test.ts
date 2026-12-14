@@ -148,7 +148,7 @@ describe('analysisToDiagnostics', () => {
     const budget = over.find((d) => d.ruleId === 'BUDGET');
     expect(budget).toBeDefined();
     expect(budget?.severity).toBe('warning');
-    expect(budget?.message).toContain('melebihi budget flash');
+    expect(budget?.message).toContain('exceeds the flash budget');
 
     const under = analysisToDiagnostics(sampleAnalysis());
     expect(under.find((d) => d.ruleId === 'BUDGET')).toBeUndefined();

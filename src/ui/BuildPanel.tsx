@@ -25,7 +25,7 @@ export interface BuildPanelProps {
   /** Current validator output (frozen API: src/validator/index.ts). */
   diagnostics: Diagnostic[];
   status: BuildStatus;
-  /** Raw mkifs log lines, streamed in while building. */
+  /** mkifs log lines, fed in by the parent. */
   log: string[];
   /** mkifs / script exit code on failure (2 = SDP missing, 1 = buildfile missing). */
   exitCode?: number | null;
@@ -44,22 +44,22 @@ export interface BuildPanelProps {
 }
 
 const STATUS_LABEL: Record<BuildStatus, string> = {
-  idle: 'Siap build',
-  checking: 'Memeriksa lingkungan…',
+  idle: 'Ready to build',
+  checking: 'Checking environment…',
   building: 'Building…',
-  success: 'Build sukses',
-  error: 'Build gagal',
-  'no-sdp': 'SDP tidak ditemukan',
+  success: 'Build succeeded',
+  error: 'Build failed',
+  'no-sdp': 'SDP not found',
 };
 
 /**
- * BuildPanel — build/log UI (track T5b).
+ * BuildPanel — build/log UI.
  *
  * Props-driven, no backend: the parent owns the build lifecycle and feeds
  * status + log lines in; this panel only renders state and gates the
- * Build button on validator errors. The real mkifs integration (running
- * scripts/qnx-build.mjs) still waits on SDP 8.0 being installed — until
- * then the honest state on this machine is `no-sdp`.
+ * Build button on validator errors. The browser cannot run mkifs, so in
+ * the web app the panel honestly reports `no-sdp` and points to the
+ * companion script (scripts/qnx-build.mjs) for real builds.
  */
 export function BuildPanel({
   buildfileName,
@@ -116,36 +116,38 @@ export function BuildPanel({
 
       {errors.length > 0 && (
         <p role="alert">
-          Perbaiki {errors.length} error dulu — build diblokir sampai validator
-          bersih.
+          Fix {errors.length} error(s) first — the build is blocked until
+          the validator is clean.
         </p>
       )}
       {errors.length === 0 && warnings.length > 0 && (
         <p>
-          {warnings.length} warning — build tetap bisa jalan, tapi periksa
-          dulu.
+          {warnings.length} warning(s) — the build can still run, but check
+          them first.
         </p>
       )}
 
       {status === 'no-sdp' && (
         <div role="alert">
           <p>
-            <strong>SDP tidak ditemukan di mesin ini.</strong> Build butuh
-            QNX SDP 8.0 + mkifs; tanpa itu tombol Build tidak bisa jalan.
-            Parser dan validator tetap bekerja tanpa SDP.
+            <strong>SDP not found on this machine.</strong> Building needs
+            QNX SDP 8.0 + mkifs, which the browser cannot run — build with
+            the companion script <code>node scripts/qnx-build.mjs</code> on a
+            machine with the SDP installed. The parser and validator work
+            without the SDP.
           </p>
-          <p>Pasang SDP dulu (lisensi gratis, non-komersial):</p>
+          <p>Install the SDP first (free non-commercial licence):</p>
           <ol>
             <li>
-              Minta lisensi di https://www.qnx.com/getqnx (akun myQNX), lalu
-              accept dan deploy.
+              Request a licence at https://www.qnx.com/getqnx (myQNX
+              account), then accept and deploy it.
             </li>
             <li>
-              Pasang QNX Software Center, lalu install QNX SDP 8.0 (sekitar
-              6,4 GB) + Quick Start Target Image untuk QEMU.
+              Install QNX Software Center, then install QNX SDP 8.0 (about
+              6.4 GB) + the Quick Start Target Image for QEMU.
             </li>
             <li>
-              Source environment sebelum build:{' '}
+              Source the environment before building:{' '}
               <code>source ~/qnx800/qnxsdp-env.sh</code>
             </li>
           </ol>
@@ -169,16 +171,16 @@ export function BuildPanel({
       {status === 'error' && (
         <div role="alert">
           <p>
-            Build gagal
+            Build failed
             {exitCode != null ? ` (exit code ${exitCode})` : ''}.
             {exitCode === 2 &&
-              ' Exit code 2 = mkifs/SDP tidak ditemukan di mesin ini.'}
+              ' Exit code 2 = mkifs/SDP not found on this machine.'}
             {exitCode === 1 &&
-              ' Exit code 1 = buildfile tidak ditemukan atau mkifs gagal jalan.'}
+              ' Exit code 1 = buildfile not found, or mkifs failed to run.'}
           </p>
           {relevantError && (
             <p>
-              Baris terakhir yang relevan: <code>{relevantError}</code>
+              Last relevant line: <code>{relevantError}</code>
             </p>
           )}
         </div>
@@ -187,9 +189,9 @@ export function BuildPanel({
       {status === 'success' && (
         <div>
           <p>
-            Selesai: <code>{ifsName}</code>
+            Done: <code>{ifsName}</code>
             {buildDurationMs != null
-              ? ` dalam ${formatDuration(buildDurationMs)}`
+              ? ` in ${formatDuration(buildDurationMs)}`
               : ''}
           </p>
           {onDownload && (
@@ -197,10 +199,10 @@ export function BuildPanel({
               Download {ifsName}
             </button>
           )}
-          <p>Boot di QEMU:</p>
+          <p>Boot it in QEMU:</p>
           <pre>{bootCommand}</pre>
           <button type="button" onClick={copyBootCommand}>
-            {copied ? 'Disalin' : 'Salin perintah QEMU'}
+            {copied ? 'Copied' : 'Copy QEMU command'}
           </button>
         </div>
       )}
@@ -209,9 +211,9 @@ export function BuildPanel({
         status === 'success' ||
         status === 'error') && (
         <div>
-          <h3>Log build</h3>
+          <h3>Build log</h3>
           {entries.length === 0 ? (
-            <p>Belum ada log.</p>
+            <p>No log yet.</p>
           ) : (
             <pre
               ref={logRef}

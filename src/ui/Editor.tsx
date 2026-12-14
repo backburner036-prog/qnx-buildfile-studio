@@ -212,7 +212,7 @@ export function Editor({ value, onChange, selectedLine }: EditorProps) {
       {suggestions && (
         <ul
           role="listbox"
-          aria-label="Saran atribut"
+          aria-label="Attribute suggestions"
           style={{
             listStyle: 'none',
             margin: '4px 0 0',
@@ -246,10 +246,10 @@ export function Editor({ value, onChange, selectedLine }: EditorProps) {
         </ul>
       )}
       <p style={{ color: '#6b7280', fontSize: '12px' }}>
-        Atribut: ungu · nilai atribut: biru · komentar: abu-abu · file:
-        hitam · atribut tak dikenal: merah bergaris bawah · isi blok{' '}
-        {'{ ... }'}: cokelat. Ketik di dalam [...] untuk autocomplete nama
-        atribut.
+        Attributes: purple · attribute values: blue · comments: grey ·
+        files: black · unknown attributes: red underlined · block contents{' '}
+        {'{ ... }'}: brown. Type inside [...] for attribute name
+        autocomplete.
       </p>
     </div>
   );

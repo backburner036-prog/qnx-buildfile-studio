@@ -52,7 +52,7 @@ function GroupSection({
 /** Image contents: bootstrap files first, then the rest of the image.
  *  Host file sizes are not available in the browser, so no size estimate
  *  is shown — only file counts and a per-group breakdown. Real size
- *  estimation needs host files (track T5). */
+ *  estimation needs host files; see the --analyze companion script. */
 export function Visualizer({ doc }: VisualizerProps) {
   const { bootstrap, rest, summary } = buildImageTree(doc);
   if (summary.total === 0) {
@@ -71,8 +71,10 @@ export function Visualizer({ doc }: VisualizerProps) {
         .
       </p>
       <p>
-        Estimasi ukuran butuh file host (lihat T5) — ukuran file host tidak
-        tersedia di browser, jadi angka ukuran tidak ditampilkan.
+        Size estimates need the host files, which are not available in the
+        browser, so no sizes are shown here. Run{' '}
+        <code>node scripts/qnx-build.mjs --analyze &lt;buildfile&gt;</code>{' '}
+        for real sizes and the flash-budget check.
       </p>
       <GroupSection title="Bootstrap" entries={bootstrap} />
       <GroupSection title="Rest of the image" entries={rest} />

@@ -340,7 +340,7 @@ errors, before R24 existed.)
 
 ---
 
-## Step 3 — One-click build with `mkifs`
+## Step 3 — Build with `mkifs` (companion script)
 
 The Studio ships a companion script, `scripts/qnx-build.mjs`, that calls
 the real `mkifs`. Before building, source the SDP environment so the
@@ -380,9 +380,11 @@ Done: my-first.ifs
 Boot it in QEMU: qemu-system-x86_64 -cpu max -m 512 -smp 1 -display none -kernel my-first.ifs -serial stdio
 ```
 
-The image was 2,891,844 bytes. In the Studio UI this same step is the
-one-click Build button, which shows the `mkifs` log live and offers the
-finished `.ifs` for download.
+The image was 2,891,844 bytes. Note that the build runs through the
+companion script, not in the browser: the Studio web app writes,
+validates and visualizes buildfiles, and its Build panel shows the
+flash-budget/ELF analysis from `--analyze` — but it has no backend, so
+it cannot run `mkifs` itself.
 
 > VERIFIED 6 Dec 2026: the whole of step 3 was run live — `--check`, the
 > `QNX_TARGET`/`PROCESSOR`/`MKIFS_PATH` values, the `mkifs` output, and

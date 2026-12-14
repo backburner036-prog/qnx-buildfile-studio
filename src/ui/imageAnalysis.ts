@@ -179,9 +179,9 @@ export function analysisToDiagnostics(analysis: ImageAnalysis): Diagnostic[] {
         ruleId: 'R07',
         severity: 'error',
         line: entry.line,
-        message: `File "${entry.target}" tidak ditemukan di mesin ini`,
-        why: 'mkifs mencari file host di direktori buildfile, direktori kerja, MKIFS_PATH dan $QNX_TARGET/$PROCESSOR; tidak satu pun yang punya file ini.',
-        fix: 'Perbaiki nama file di buildfile, atau letakkan file host di salah satu direktori pencarian mkifs.',
+        message: `File "${entry.target}" was not found on this machine`,
+        why: 'mkifs looks for host files in the buildfile directory, the working directory, MKIFS_PATH and $QNX_TARGET/$PROCESSOR; none of them has this file.',
+        fix: 'Fix the file name in the buildfile, or put the host file in one of the mkifs search directories.',
       });
     } else if (
       entry.elfMachine !== null &&
@@ -191,9 +191,9 @@ export function analysisToDiagnostics(analysis: ImageAnalysis): Diagnostic[] {
         ruleId: 'R28',
         severity: 'error',
         line: entry.line,
-        message: `Binary "${entry.target}" dibangun untuk ${entry.elfName ?? elfMachineName(entry.elfMachine)}, bukan x86-64`,
-        why: 'Image ini di-boot di QEMU x86-64; binary untuk CPU lain tidak bisa dijalankan di target ini.',
-        fix: 'Bangun ulang binary untuk x86-64, atau ganti dengan binary x86-64.',
+        message: `Binary "${entry.target}" is built for ${entry.elfName ?? elfMachineName(entry.elfMachine)}, not x86-64`,
+        why: 'This image boots in QEMU x86-64; a binary for another CPU cannot run on this target.',
+        fix: 'Rebuild the binary for x86-64, or replace it with an x86-64 binary.',
       });
     }
   }
@@ -202,9 +202,9 @@ export function analysisToDiagnostics(analysis: ImageAnalysis): Diagnostic[] {
       ruleId: 'BUDGET',
       severity: 'warning',
       line: 1,
-      message: `Perkiraan ukuran image ${formatBytes(analysis.totals.estimatedBytes)} melebihi budget flash ${formatBytes(analysis.budgetBytes)}`,
-      why: 'Total estimasi (gzip, bukan kompresi mkifs) lebih besar dari budget flash yang dipasang.',
-      fix: 'Kurangi file di buildfile, aktifkan +compress pada file besar, atau naikkan budget flash di panel Build.',
+      message: `Estimated image size ${formatBytes(analysis.totals.estimatedBytes)} exceeds the flash budget ${formatBytes(analysis.budgetBytes)}`,
+      why: 'The estimated total (gzip, not mkifs compression) is larger than the flash budget that was set.',
+      fix: 'Remove files from the buildfile, enable +compress on large files, or raise the flash budget in the Build panel.',
     });
   }
   return diagnostics;

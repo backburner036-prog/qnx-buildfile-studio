@@ -20,8 +20,8 @@
  *
  *  SIZE — host file sizes are NOT available in the browser, so no size is
  *  ever invented here. The summary reports file counts and a per-group
- *  breakdown only; the UI labels the gap explicitly ("estimasi ukuran
- *  butuh file host (lihat T5)"). */
+ *  breakdown only; the UI labels the gap explicitly (size estimates
+ *  need the host files, via the --analyze companion script). */
 import type { BuildfileAttribute, BuildfileDocument } from '../parser';
 
 export type ImageGroup = 'bootstrap' | 'rest';

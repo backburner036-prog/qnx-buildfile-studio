@@ -23,15 +23,15 @@ export function DiagnosticsPanel({
 
   if (diagnostics.length === 0) {
     return (
-      <section aria-label="Diagnostik">
+      <section aria-label="Diagnostics">
         <p>0 error, 0 warning</p>
-        <p>Tidak ada masalah — buildfile ini lolos semua aturan validator.</p>
+        <p>No problems — this buildfile passes every validator rule.</p>
       </section>
     );
   }
 
   return (
-    <section aria-label="Diagnostik">
+    <section aria-label="Diagnostics">
       <p>
         {errors} error, {warnings} warning
       </p>
@@ -40,9 +40,9 @@ export function DiagnosticsPanel({
           <button type="button" onClick={onFixAll}>
             Fix all safe issues ({fixableCount})
           </button>{' '}
-          Perbaiki otomatis masalah sintaks yang aman (R01, R06, R27).
-          Masalah semantik (nilai salah, file hilang, urutan boot, soname)
-          tidak pernah di-fix otomatis.
+          Auto-fixes safe syntax problems (R01, R06, R27). Semantic
+          problems (wrong values, missing files, boot order, sonames) are
+          never auto-fixed.
         </p>
       )}
       <ul style={{ listStyle: 'none', padding: 0 }}>
@@ -51,10 +51,10 @@ export function DiagnosticsPanel({
             <>
               <strong>
                 [{d.severity === 'error' ? 'Error' : 'Warning'}] {d.ruleId} —
-                baris {d.line}: {d.message}
+                line {d.line}: {d.message}
               </strong>
-              <p>Kenapa: {d.why}</p>
-              <p>Cara betulin: {d.fix}</p>
+              <p>Why: {d.why}</p>
+              <p>How to fix: {d.fix}</p>
             </>
           );
           return (
@@ -70,7 +70,7 @@ export function DiagnosticsPanel({
                 <button
                   type="button"
                   onClick={() => onSelectLine(d.line)}
-                  title={`Lompat ke baris ${d.line}`}
+                  title={`Jump to line ${d.line}`}
                   style={{
                     all: 'unset',
                     cursor: 'pointer',
@@ -88,7 +88,7 @@ export function DiagnosticsPanel({
                 <button
                   type="button"
                   onClick={() => onFix(d)}
-                  title={`Perbaiki otomatis (${d.ruleId})`}
+                  title={`Auto-fix (${d.ruleId})`}
                 >
                   Fix
                 </button>
