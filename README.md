@@ -1,5 +1,7 @@
 # QNX Buildfile Studio
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
 Write, validate and visualize QNX buildfiles — and build them for QEMU with `mkifs`.
 
 > **Status:** built and verified (6 Dec 2026). Validator R01–R28 live,
