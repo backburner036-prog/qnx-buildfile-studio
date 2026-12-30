@@ -5,7 +5,7 @@
   },
   "description": "Write, validate and visualize QNX buildfiles, and build them for QEMU with mkifs. QNX Global Hackathon 2026 — Developer Tooling & Host Tools.",
   "devDependencies": {
-    "@types/react": "^19.2.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^4.4.0",
     "typescript": "^5.9.0",
