@@ -123,3 +123,5 @@ method — see the NOTE header in each buildfile).
 ## License
 
 Apache License 2.0 — see `LICENSE`.
+
+**Docs:** [Troubleshooting](docs/TROUBLESHOOTING.md)
