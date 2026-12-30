@@ -28,3 +28,9 @@ are not claimed.
 
 **What licence?**
 Apache-2.0.
+
+**Does the web app track visitors?**
+The app shell loads Sentry (error reporting) and PostHog (page-view
+analytics, session recording disabled, autocapture off). There is no
+public deployment yet, so the snippets only activate when the app is
+served; no project files or form data leave the browser.
