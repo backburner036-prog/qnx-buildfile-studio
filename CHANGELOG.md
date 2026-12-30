@@ -9,6 +9,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `AGENTS.md` (instructions for AI agents and bots), `FAQ.md`, and this
   changelog; README now links all three under Docs.
+- Sentry error monitoring and PostHog web analytics (no session replay)
+  added to the web app entry page.
 
 ## [1.0.0] — 2026-12-30
 
