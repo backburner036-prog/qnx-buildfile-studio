@@ -3,6 +3,8 @@
 ![Banner](docs/banner.webp)
 
 Built by AKAS — Aksara Labs (https://aksaralabs.xyz).
+**Docs:** [FAQ](FAQ.md) · [AGENTS.md](AGENTS.md) · [CHANGELOG](CHANGELOG.md)
+
 
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org) [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev) [![CI](https://github.com/backburner036-prog/qnx-buildfile-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/backburner036-prog/qnx-buildfile-studio/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
