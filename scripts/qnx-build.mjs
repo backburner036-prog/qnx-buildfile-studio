@@ -27,7 +27,7 @@ import {
   statSync,
 } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 
 const SDP_SETUP_HINT = [
   'QNX SDP 8.0 was not found on this machine.',
@@ -43,10 +43,45 @@ const SDP_SETUP_HINT = [
   'The web app still works without the SDP — only this build step needs it.',
 ].join('\n');
 
+/**
+ * Resolve `mkifs` to an absolute path without trusting PATH blindly.
+ *
+ * Order: `$QNX_HOST/usr/bin` first (set by qnxsdp-env.sh, explicitly
+ * configured by the user), then PATH entries that are absolute and not
+ * writable by everyone — relative or empty entries (which mean the
+ * current directory) and world-writable directories are skipped,
+ * so a stray `mkifs` planted in the working directory or a shared temp
+ * dir is never executed. The result is always spawned by absolute path.
+ */
 function findMkifs() {
-  const found = spawnSync('which', ['mkifs'], { encoding: 'utf8' });
-  if (found.status !== 0) return null;
-  return found.stdout.trim();
+  const isExecutableFile = (candidate) => {
+    try {
+      const stat = statSync(candidate);
+      return stat.isFile() && (stat.mode & 0o111) !== 0;
+    } catch {
+      return false;
+    }
+  };
+
+  const qnxHost = process.env.QNX_HOST;
+  if (qnxHost && isAbsolute(qnxHost)) {
+    const candidate = join(qnxHost, 'usr', 'bin', 'mkifs');
+    if (isExecutableFile(candidate)) return candidate;
+  }
+
+  for (const entry of (process.env.PATH ?? '').split(delimiter)) {
+    if (!entry || !isAbsolute(entry)) continue;
+    let stat;
+    try {
+      stat = statSync(entry);
+    } catch {
+      continue;
+    }
+    if (!stat.isDirectory() || (stat.mode & 0o002) !== 0) continue;
+    const candidate = join(entry, 'mkifs');
+    if (isExecutableFile(candidate)) return candidate;
+  }
+  return null;
 }
 
 function printEnvironment(mkifsPath) {
@@ -463,7 +498,7 @@ function main() {
   const outFile = output ?? 'output.ifs';
 
   console.log(`Building ${buildfile} -> ${outFile} ...`);
-  const result = spawnSync('mkifs', [buildfile, outFile], {
+  const result = spawnSync(mkifsPath, [buildfile, outFile], {
     stdio: 'inherit',
   });
   if (result.error) {

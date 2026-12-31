@@ -631,9 +631,18 @@ const ruleVirtualValue: Rule = (doc) => {
         if (attr.name !== 'virtual' || attr.value === null || attr.value === '') {
           continue;
         }
-        const firstToken = attr.value
-          .split(/\s+/)[0]
-          .replace(/^"+|"+$/g, '');
+        // Strip surrounding quotes with a linear scan; the regex form
+        // (/^"+|"+$/g) backtracks super-linearly on long quote runs.
+        const rawToken = attr.value.split(/\s+/)[0];
+        let tokenStart = 0;
+        let tokenEnd = rawToken.length;
+        while (tokenStart < tokenEnd && rawToken[tokenStart] === '"') {
+          tokenStart++;
+        }
+        while (tokenEnd > tokenStart && rawToken[tokenEnd - 1] === '"') {
+          tokenEnd--;
+        }
+        const firstToken = rawToken.slice(tokenStart, tokenEnd);
         const parts = firstToken.split(/[,/]/);
         const bootfile = parts.length > 1 ? parts[1] : parts[0];
         const cpu = parts.length > 1 ? parts[0] : null;

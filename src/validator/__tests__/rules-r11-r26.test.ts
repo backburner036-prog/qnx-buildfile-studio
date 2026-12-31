@@ -286,6 +286,16 @@ describe('R23 virtual cpu/bootfile', () => {
     const src = '[virtual=elf] boot = {\n  startup-x\n}\n';
     expect(ruleIds(src)).not.toContain('R23');
   });
+
+  it('strips surrounding quotes, even long quote runs', () => {
+    const quotes = '"'.repeat(200);
+    const ok = `[virtual=${quotes}x86_64,multiboot${quotes}] boot = {\n  startup-x86\n}\n`;
+    expect(ruleIds(ok)).not.toContain('R23');
+    const bad = `[virtual=${quotes}winboot${quotes}] boot = {\n  startup-x86\n}\n`;
+    const found = ofRule(bad, 'R23');
+    expect(found).toHaveLength(1);
+    expect(found[0].message).toContain('winboot');
+  });
 });
 
 describe('R24 missing boot block', () => {

@@ -39,11 +39,15 @@ function splitComment(line: string): {
 } {
   const hash = line.indexOf('#');
   if (hash < 0) return { code: line, hashSpacing: '', comment: null };
-  const before = line.slice(0, hash);
-  const ws = /[ \t]*$/.exec(before)?.[0] ?? '';
+  // Linear scan for the trailing space/tab run (a regex anchored at the
+  // end can backtrack super-linearly on long whitespace runs).
+  let codeEnd = hash;
+  while (codeEnd > 0 && (line[codeEnd - 1] === ' ' || line[codeEnd - 1] === '\t')) {
+    codeEnd--;
+  }
   return {
-    code: before.slice(0, before.length - ws.length),
-    hashSpacing: ws,
+    code: line.slice(0, codeEnd),
+    hashSpacing: line.slice(codeEnd, hash),
     comment: line.slice(hash),
   };
 }
@@ -56,10 +60,21 @@ function splitLeadingGroups(code: string): {
   groups: string[];
   rest: string;
 } | null {
-  const m = /^(\s*)((?:\[[^\]]*\]\s*)+)/.exec(code);
-  if (!m) return null;
-  const groups = [...m[2].matchAll(/\[([^\]]*)\]/g)].map((g) => g[1]);
-  return { prefix: m[1], groups, rest: code.slice(m[0].length) };
+  // Linear scan equivalent to /^(\s*)((?:\[[^\]]*\]\s*)+)/ — the regex
+  // form backtracks super-linearly on long runs of groups/whitespace.
+  let i = 0;
+  while (i < code.length && /\s/.test(code[i])) i++;
+  const prefix = code.slice(0, i);
+  const groups: string[] = [];
+  while (code[i] === '[') {
+    const close = code.indexOf(']', i + 1);
+    if (close < 0) break;
+    groups.push(code.slice(i + 1, close));
+    i = close + 1;
+    while (i < code.length && /\s/.test(code[i])) i++;
+  }
+  if (groups.length === 0) return null;
+  return { prefix, groups, rest: code.slice(i) };
 }
 
 /** Rebuild a code fragment from a prefix, group contents and remainder. */
@@ -89,6 +104,29 @@ function mergeAttributeGroups(line: string): string {
     (comment ?? '');
 }
 
+/** Drop whitespace adjacent to any `=` in one group, in linear time.
+ *  Equivalent to removing whitespace around every `=`; the regex
+ *  form backtracks
+ *  super-linearly on long whitespace runs; whitespace not touching an
+ *  `=` is kept exactly. */
+function removeEqualsSpacing(group: string): string {
+  let out = '';
+  let pendingWhitespace = '';
+  for (const ch of group) {
+    if (/\s/.test(ch)) {
+      pendingWhitespace += ch;
+      continue;
+    }
+    // Buffered whitespace survives only between two non-`=` characters.
+    if (ch !== '=' && !out.endsWith('=')) out += pendingWhitespace;
+    pendingWhitespace = '';
+    out += ch;
+  }
+  // Trailing whitespace: kept unless it followed an `=`.
+  if (!out.endsWith('=')) out += pendingWhitespace;
+  return out;
+}
+
 /** Remove spaces around `=` inside leading attribute groups (R27).
  *  `[uid = 5]` → `[uid=5]`. Only the groups are touched: `=` in the
  *  file spec (`boot = {`, `target=host`) and in comments is left alone.
@@ -97,7 +135,7 @@ function normalizeEqualsSpacing(line: string): string {
   const { code, hashSpacing, comment } = splitComment(line);
   const split = splitLeadingGroups(code);
   if (!split) return line;
-  const normalized = split.groups.map((g) => g.replace(/\s*=\s*/g, '='));
+  const normalized = split.groups.map(removeEqualsSpacing);
   if (normalized.join('|') === split.groups.join('|')) return line;
   // Keep each group separate — merging groups is the R01 fix, not this
   // one. A line with two groups stays two groups here.

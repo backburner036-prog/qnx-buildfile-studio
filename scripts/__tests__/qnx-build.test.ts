@@ -41,6 +41,7 @@ describe('scripts/qnx-build.mjs', () => {
     return {
       ...process.env,
       QNX_TARGET: undefined,
+      QNX_HOST: undefined,
       PROCESSOR: undefined,
       MKIFS_PATH: undefined,
       PATH: `${binDir}:/usr/bin:/bin`,
@@ -127,6 +128,37 @@ describe('scripts/qnx-build.mjs', () => {
     expect(r.stdout).toContain('MKIFS_PATH: /opt/qnx/mkifs');
   });
 
+  it('--check finds mkifs under $QNX_HOST/usr/bin without PATH help', () => {
+    const hostBin = join(dir, 'host', 'usr', 'bin');
+    mkdirSync(hostBin, { recursive: true });
+    const stubPath = join(hostBin, 'mkifs');
+    writeFileSync(stubPath, '#!/bin/sh\nexit 0\n');
+    chmodSync(stubPath, 0o755);
+    const r = run(['--check'], {
+      QNX_HOST: join(dir, 'host'),
+      PATH: '/usr/bin:/bin',
+    });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain(`mkifs: ${stubPath}`);
+  });
+
+  it('--check ignores a mkifs reachable only via a relative PATH entry', () => {
+    const stubPath = join(dir, 'mkifs');
+    writeFileSync(stubPath, '#!/bin/sh\nexit 0\n');
+    chmodSync(stubPath, 0o755);
+    const r = run(['--check'], { PATH: '.:/usr/bin:/bin' });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('QNX SDP 8.0 was not found');
+  });
+
+  it('--check ignores a mkifs in a world-writable PATH directory', () => {
+    writeStub(0);
+    chmodSync(binDir, 0o777);
+    const r = run(['--check']);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('QNX SDP 8.0 was not found');
+  });
+
   it('build succeeds via stub mkifs, prints the QEMU boot command, exits 0', () => {
     writeStub(0);
     const buildfile = writeBuildfile();
@@ -189,6 +221,7 @@ describe('scripts/qnx-build.mjs --analyze', () => {
     return {
       ...process.env,
       QNX_TARGET: undefined,
+      QNX_HOST: undefined,
       PROCESSOR: undefined,
       MKIFS_PATH: undefined,
       PATH: `${binDir}:/usr/bin:/bin`,
