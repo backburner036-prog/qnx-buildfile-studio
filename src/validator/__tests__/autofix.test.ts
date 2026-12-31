@@ -137,6 +137,37 @@ describe('applyFix — R27 spaces around =', () => {
   });
 });
 
+describe('applyAllFixes — long whitespace / bracket runs (linear scans)', () => {
+  it('preserves long space/tab spacing before a comment while merging', () => {
+    const spacing = ' \t'.repeat(500);
+    const src = `[uid=5] [gid=5] x${spacing}# note\n`;
+    expect(applyAllFixes(src).source).toBe(
+      `[uid=5 gid=5] x${spacing}# note\n`,
+    );
+  });
+
+  it('handles tab-separated groups and an indented line', () => {
+    const src = '\t[uid=5]\t[gid=5]\tx\n';
+    expect(applyAllFixes(src).source).toBe('\t[uid=5 gid=5] x\n');
+  });
+
+  it('leaves an unclosed second group alone except the closed one', () => {
+    const src = '[uid = 5] [gid=6 x\n';
+    expect(applyAllFixes(src).source).toBe('[uid=5] [gid=6 x\n');
+  });
+
+  it('removes long whitespace runs around = but keeps other spacing', () => {
+    const run = ' \t'.repeat(500);
+    const src = `[uid${run}=${run}5 gid = 6] x\n`;
+    expect(applyAllFixes(src).source).toBe('[uid=5 gid=6] x\n');
+  });
+
+  it('keeps whitespace that does not touch an =', () => {
+    const src = '[uid=5  gid=6] x\n';
+    expect(applyAllFixes(src).source).toBe(src);
+  });
+});
+
 describe('applyFix is rule-specific', () => {
   it('fixing R01 does not also normalize = spacing on that line', () => {
     const src = '[uid = 5] [gid = 6] x\n';
