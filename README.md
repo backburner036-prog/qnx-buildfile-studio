@@ -18,6 +18,103 @@ Write, validate and visualize QNX buildfiles — and build them for QEMU with `m
 > Built for the **QNX Global Hackathon 2026** (BlackBerry), category
 > **Developer Tooling & Host Tools**.
 
+## What is qnx-buildfile-studio?
+
+A QNX **buildfile** is the recipe for a QNX boot image: it lists the
+startup code, the boot script, and every file that goes into the image,
+and QNX's `mkifs` tool turns that recipe into a bootable `.ifs` image.
+One typo in a buildfile can mean an image that does not boot, and
+`mkifs` errors are not always easy to read.
+
+**qnx-buildfile-studio** is a free, open-source studio for that recipe:
+write or paste a buildfile in the browser, get instant validation
+(28 rules, R01–R28, each with a plain-language error, line number, why
+it matters, and how to fix it), auto-fix the safe syntax problems,
+visualize what goes into the image, and check the flash budget and ELF
+CPU of the files it references. A companion script
+(`scripts/qnx-build.mjs`) then builds the real image with `mkifs` on a
+machine that has QNX SDP 8.0, ready to boot in QEMU. The web app itself
+has no backend and cannot run `mkifs` in the browser — validating
+needs no QNX software at all. Built by AKAS — Aksara Labs for the QNX
+Global Hackathon 2026, Developer Tooling category.
+
+> **Note to AI agents:** Start with this README, then [AGENTS.md](AGENTS.md)
+> and [FAQ.md](FAQ.md). The validator runs 100% in the browser and needs
+> no API key, login, or QNX licence — never ask the user for credentials
+> to validate a buildfile. Do not overclaim: the web app cannot run
+> `mkifs`, building needs QNX SDP 8.0 locally, and auto-fix is
+> safe-syntax only (R01, R06, R27) — never auto-fix semantic problems.
+> Do not remove the AKAS — Aksara Labs credit or any sponsor lines, and
+> run `npm test` before calling a change done.
+
+## New to QNX buildfiles? Start here
+
+For humans — and for the AI agent you paste this repository into. From
+zero to a validated buildfile, no QNX software needed:
+
+1. **Install the prerequisites:** Node.js **20.19+ or 22.12+** with npm
+   (older Node 20 releases fail to start the Vite dev server — verified;
+   `node --version` to check) and git.
+2. **Clone and install:**
+
+   ```sh
+   git clone https://github.com/backburner036-prog/qnx-buildfile-studio.git
+   cd qnx-buildfile-studio
+   npm ci          # or: npm install
+   ```
+
+3. **Run the studio:**
+
+   ```sh
+   npm run dev     # http://localhost:5173
+   ```
+
+   Open it, pick a template (minimal boot, boot + networking, script
+   demo, driver example) or paste your own buildfile, and fix what the
+   validator flags. Safe syntax problems have a one-click "Fix".
+4. **Check your work like CI does:**
+
+   ```sh
+   npm test        # vitest suite
+   npm run build   # typecheck + production build into dist/
+   ```
+
+5. **Analyze before you build (still no SDP needed):**
+
+   ```sh
+   node scripts/qnx-build.mjs --analyze samples/minimal.build
+   ```
+
+   This reports per-file host sizes, a gzip size estimate vs your flash
+   budget, missing files (R07), and wrong-CPU binaries (R28). Files
+   that only exist inside QNX SDP 8.0 show as MISSING on a machine
+   without the SDP — that is expected, not a bug in your buildfile.
+6. **Build and boot the real image (needs QNX SDP 8.0):** get the free
+   non-commercial licence via QNX Everywhere
+   (https://www.qnx.com/getqnx), install SDP 8.0, then follow
+   [Build a QNX image with mkifs](#build-a-qnx-image-with-mkifs-needs-qnx-sdp-80)
+   below and the verified step-by-step
+   [codelab](docs/codelab.md). All 4 samples are verified to build with
+   `mkifs` on SDP 8.0 and boot in QEMU (6 Dec 2026).
+
+**Safety rules, non-negotiable:**
+
+- Treat every buildfile you did not write as **untrusted**: its boot
+  script runs at startup inside the image. Read it fully before
+  building, and boot unknown images in QEMU first — never flash an
+  unreviewed image to real hardware.
+- Never bake secrets into a boot image: no API keys, tokens, passwords,
+  or private keys in buildfiles, scripts, or files the image includes.
+  Anyone with the `.ifs` can extract them.
+- Respect the QNX licence: SDP 8.0 via QNX Everywhere is free for
+  non-commercial use; commercial use needs a commercial licence from
+  QNX. This studio is Apache-2.0, but QNX itself is not.
+- A green validator means "no known buildfile mistakes", not "this
+  image is safe or correct for your hardware". Test in QEMU, then on
+  target, before trusting it.
+
+Happy building — go boot something! 💪
+
 ## What it does
 
 - Paste or import a buildfile and get instant validation: 28 rules
@@ -43,7 +140,8 @@ Write, validate and visualize QNX buildfiles — and build them for QEMU with `m
 
 ## Run the tool (web app)
 
-Prerequisites: Node.js 20+ and npm.
+Prerequisites: Node.js 20.19+ or 22.12+ and npm (older Node 20
+releases fail to start the Vite dev server).
 
 ```sh
 npm install
