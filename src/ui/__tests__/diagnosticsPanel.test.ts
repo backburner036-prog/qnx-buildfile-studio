@@ -12,12 +12,13 @@
  *  No jsdom in this repo, so these tests call the component as a plain
  *  function and inspect the returned element tree: every <li> key must be
  *  unique, and the rendered row count must match the header counts. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { parseBuildfile } from '../../parser';
 import { applyAllFixes, validate } from '../../validator';
 import type { Diagnostic } from '../../validator';
 import { DiagnosticsPanel } from '../DiagnosticsPanel';
+import { buttonsOf, findByType, textOf } from './hooksHarness';
 
 interface PanelView {
   header: string;
@@ -77,5 +78,95 @@ describe('DiagnosticsPanel keys', () => {
     const { rowKeys } = panelView([diagnostic, diagnostic, diagnostic]);
     expect(rowKeys).toHaveLength(3);
     expect(new Set(rowKeys).size).toBe(3);
+  });
+});
+
+describe('DiagnosticsPanel rendering and actions', () => {
+  const fixable: Diagnostic = {
+    ruleId: 'R01',
+    severity: 'error',
+    line: 3,
+    message: 'Comment needs a space before #',
+    why: 'mkifs treats it as part of the file name',
+    fix: 'Add a space before #',
+  };
+  const semantic: Diagnostic = {
+    ruleId: 'R04',
+    severity: 'warning',
+    line: 5,
+    message: 'Unknown attribute',
+    why: 'mkifs ignores it',
+    fix: 'Remove it',
+  };
+
+  it('empty diagnostics show the clean message and no list', () => {
+    const tree = DiagnosticsPanel({ diagnostics: [] });
+    expect(textOf(tree)).toContain('0 error, 0 warning');
+    expect(textOf(tree)).toContain('No problems');
+    expect(findByType(tree, 'ul')).toHaveLength(0);
+    expect(buttonsOf(tree)).toHaveLength(0);
+  });
+
+  it('rows show severity, rule, line, why and fix with colour coding', () => {
+    const tree = DiagnosticsPanel({ diagnostics: [fixable, semantic] });
+    const text = textOf(tree);
+    expect(text).toContain('1 error, 1 warning');
+    expect(text).toContain('[Error] R01 — line 3:');
+    expect(text).toContain('[Warning] R04 — line 5:');
+    expect(text).toContain('Why: mkifs treats it as part of the file name');
+    expect(text).toContain('How to fix: Remove it');
+    const rows = findByType(tree, 'li');
+    expect(
+      (rows[0].props.style as { borderLeft: string }).borderLeft,
+    ).toContain('#dc2626');
+    expect(
+      (rows[1].props.style as { borderLeft: string }).borderLeft,
+    ).toContain('#d97706');
+    // No handlers wired: no buttons at all, even for the fixable row.
+    expect(buttonsOf(tree)).toHaveLength(0);
+  });
+
+  it('fix-all, jump-to-line and per-row fix call their handlers', () => {
+    const onSelectLine = vi.fn();
+    const onFix = vi.fn();
+    const onFixAll = vi.fn();
+    const tree = DiagnosticsPanel({
+      diagnostics: [fixable, semantic],
+      onSelectLine,
+      onFix,
+      onFixAll,
+    });
+    const buttons = buttonsOf(tree);
+    const fixAll = buttons.find((b) =>
+      b.label.startsWith('Fix all safe issues'),
+    );
+    expect(fixAll?.label).toBe('Fix all safe issues (1)');
+    expect(textOf(tree)).toContain('never auto-fixed');
+    (fixAll?.props.onClick as () => void)();
+    expect(onFixAll).toHaveBeenCalledTimes(1);
+
+    // Row bodies are jump buttons; clicking reports the 1-based line.
+    const jump = buttons.find((b) => b.props.title === 'Jump to line 5');
+    (jump?.props.onClick as () => void)();
+    expect(onSelectLine).toHaveBeenCalledWith(5);
+
+    // Only the fixable (R01) row gets a Fix button, not the R04 row.
+    const fixButtons = buttons.filter((b) => b.label === 'Fix');
+    expect(fixButtons).toHaveLength(1);
+    expect(fixButtons[0].props.title).toBe('Auto-fix (R01)');
+    (fixButtons[0].props.onClick as () => void)();
+    expect(onFix).toHaveBeenCalledWith(fixable);
+  });
+
+  it('no fix-all button when nothing is fixable', () => {
+    const tree = DiagnosticsPanel({
+      diagnostics: [semantic],
+      onFixAll: vi.fn(),
+      onFix: vi.fn(),
+    });
+    expect(
+      buttonsOf(tree).some((b) => b.label.startsWith('Fix all')),
+    ).toBe(false);
+    expect(buttonsOf(tree).some((b) => b.label === 'Fix')).toBe(false);
   });
 });
